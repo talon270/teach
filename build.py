@@ -1,4 +1,10 @@
-"""Fix links in the mirrored pages and generate the landing page index.html."""
+"""Publish step for the teach site. It fixes links in the mirrored pages, gives every page the shared
+bar, dark theme and tracker, puts each course's notes, drills and end-sem scope on its course map,
+and writes the landing page index.html.
+
+The landing page is short on purpose (user, 2026-11-29: the old one listed all 158 pages and was
+overwhelming). It holds today's plan items, one row per course and a folded study record. Everything
+else about a course lives on its course map, which every page's bar links to."""
 import html, os, re, datetime, urllib.parse, glob, json
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +23,10 @@ def write_keep(path, text):
     st = os.stat(path)
     open(path, 'w', encoding='utf8').write(text)
     os.utime(path, (st.st_atime, st.st_mtime))
+
+def esc(s): return html.escape(s, quote=True)
+def href(p): return p if p.startswith('#') else urllib.parse.quote(p)
+def jsdata(x): return json.dumps(x, ensure_ascii=False).replace('</', '<\\/')
 
 courses = sorted(d for d in os.listdir('.') if os.path.isfile(os.path.join(d, 'index.html')))
 
@@ -38,71 +48,116 @@ for c in courses:
     if n != s:
         write_keep(f, n)
 
-# 2. gather items
-# Labels say what the page covers. A lesson drops the course code its card already shows
-# ("FAC102 · What accounting is" -> "What accounting is"). A note is labelled from its filename,
-# which carries the week and the reading ("B07 Ghosh - Inferential statistics..."). The page
-# <title> is often an invented name ("Chance on Trial"), so it is shown, small, only when the
-# filename has no "<source> - <topic>" part to say what the page covers ("Slides 1-2").
-REVISION_RE = re.compile(r'cheat sheet|formula sheet|revision|crash course|study guide|course drill', re.I)
-
-def strip_course(t, c):
-    return re.sub(rf'^{re.escape(c)}\s*·\s*', '', t)
-
-def norm(t): return re.sub(r'[^a-z0-9]+', ' ', t.lower()).strip()
-
-def note_item(f, c):
-    stem = os.path.basename(f)[:-5]
-    label = re.sub(rf'^{re.escape(c)}\s+', '', stem).replace(' - ', ' — ')
-    sub = strip_course(re.sub(r'\s*\|\s*' + re.escape(c) + r'$', '', title_of(f, '')), c)
-    if ' - ' in stem or not sub or norm(sub) in norm(stem) or norm(stem) in norm(sub):
-        sub = ''
-    return (f, label, sub)
-
-def natural(p):
-    return [int(x) if x.isdigit() else x.lower() for x in re.split(r'(\d+)', os.path.basename(p))]
-
-data = []
-for c in courses:
-    lessons = []
-    for f in sorted(glob.glob(f'{c}/lessons/*.html')):
-        name = os.path.basename(f)
-        m = re.match(r'(\d+)-', name)
-        lessons.append((f, (m.group(1).lstrip('0') or '0') + ' · ' + strip_course(title_of(f, name), c), ''))
-    refs = [(f, strip_course(title_of(f, os.path.basename(f)), c), '') for f in sorted(glob.glob(f'{c}/reference/*.html'))]
-    notes = [note_item(f, c) for f in sorted(glob.glob(f'notes/{c}/*.html'), key=natural)]
-    revision = [n for n in notes if REVISION_RE.search(n[1] + ' ' + n[2])]
-    weekly = [n for n in notes if n not in revision]
-    data.append((c, f'{c}/index.html', lessons, refs, revision, weekly))
-
-# 3. fonts: reuse the @font-face rules (data: URIs) from the day plan so the page works offline
-fonts = ''
-if os.path.exists('plan.html'):
-    fonts = ''.join(re.findall(r'@font-face\s*\{.*?\}', open('plan.html', encoding='utf8').read(), re.S))
-
-def esc(s): return html.escape(s, quote=True)
-def href(p): return urllib.parse.quote(p)
-
-# The day plan's data: plan.html carries its days, tests, scope and tick key as JSON (written by
-# plan.py). The dashboard picks the viewer's local date in the browser, so a page built on Monday
-# still shows Thursday on Thursday. Ticks go to the plan's own localStorage key: one store.
+# 2. The day plan's data: plan.html carries its days, tests, tick key and the end-sem scope as JSON
+# (written by plan.py, the one home of exam dates and scope). The browser picks the viewer's local
+# date, so a page built on Monday still shows Thursday on Thursday.
 plan_json, plan_data = 'null', {}
 if os.path.exists('plan.html'):
     m = re.search(r'<script type="application/json" id="plan-data">(.*?)</script>', open('plan.html', encoding='utf8').read(), re.S)
     if m:
         plan_data = json.loads(m.group(1).replace('<\\/', '</'))  # fail the build here, not in the browser
         plan_json = m.group(1)
-SCOPE = plan_data.get('scope', {})              # end-sem scope per course, from plan.py
-PLAN_COURSES = plan_data.get('courses', [])     # courses on the day plan, from plan.py
+SCOPE = plan_data.get('scope', {})              # end-sem scope in words, per course
+PLAN_COURSES = plan_data.get('courses', [])     # courses on the day plan
 OFF = {p for v in plan_data.get('off', {}).values() for p in v}   # lessons not on the end-sem
+NOTES_OFF = plan_data.get('notes_off', {})      # note filename prefixes not on the end-sem
 EXAMS = plan_data.get('exams', [])
+today = datetime.date.today().isoformat()
 
-# Tracking. Every published page except this one records, in this browser only (localStorage
-# key teach-track-v1): visits, active minutes per day, and each finished lesson quiz (score and
-# date). Active time counts only while the tab is visible and the reader did something in the
-# last 3 minutes. A quiz is finished when every question in the page's kit quizzes is answered.
-# teachTrack.auto(plan) ticks a day-plan item from these records by the item's "auto" rule
-# (plan.py box()), and only when the item was never ticked or unticked by hand.
+# 3. Gather each course's pages.
+# A lesson is labelled "7 · The use of force" (its card shows the course). A note is labelled from its
+# filename, which carries the week and the reading ("W05 Bedjaoui - Expediency in ICJ decisions");
+# its <title> is often an invented name ("Chance on Trial") and is used only when the filename has no
+# topic ("Slides 1-2"). A reading with both a drill and a read-through page is one row.
+REVISION_RE = re.compile(r'cheat sheet|formula sheet|revision|crash course|study guide|course drill|exam guide|viva', re.I)
+TAG_RE = re.compile(r'^(W\d+(?:-\d+)?|B\d+[a-z]?|Py\d+(?:-\d+)?|Slides \d+(?:-\d+)?|Tut)(?:\s+(.*))?$')
+
+def strip_course(t, c):
+    t = re.sub(rf'^{re.escape(c)}\s*·\s*', '', t)
+    return re.sub(rf'\s*\|\s*{re.escape(c)}$', '', t)
+
+def natural(p):
+    return [int(x) if x.isdigit() else x.lower() for x in re.split(r'(\d+)', os.path.basename(p))]
+
+def dash(s): return re.sub(r'(?<=\d)-(?=\d)', '–', s)
+
+def note_rows(c):
+    """Rows for the course map: [{tag, label, pages: [(kind, path)], revision, off}], in filename order."""
+    rows, by_key = [], {}
+    for f in sorted(glob.glob(f'notes/{c}/*.html'), key=natural):
+        stem = os.path.basename(f)[:-5]
+        rest = re.sub(rf'^{re.escape(c)}\s+', '', stem)
+        m = TAG_RE.match(rest)
+        tag, body = (m.group(1), m.group(2) or '') if m else ('', rest)
+        title = strip_course(title_of(f, ''), c)
+        title = re.sub(r'\s*\((?:FAC|INT|DOM)[^)]*\)$', '', title)
+        drill = bool(re.search(r'\bdrill$', stem, re.I) or re.search(r'\bdrill$', title, re.I))
+        base = re.sub(r'\s+drill$', '', body, flags=re.I)
+        label = base.replace(' - ', ' — ') if base else (title or stem)
+        sheet = bool(REVISION_RE.search(stem + ' ' + title))
+        kind = 'drill' if drill else 'sheet' if sheet else 'notes'
+        key = (tag, base.lower())
+        if base and key in by_key:
+            by_key[key]['pages'].append((kind, f))
+            continue
+        row = dict(tag=dash(tag), label=label, pages=[(kind, f)],
+                   revision=sheet or bool(re.match(r'W\d+-\d+$', tag)),
+                   off=any(stem.startswith(p) for p in NOTES_OFF.get(c, [])))
+        rows.append(row)
+        if base:
+            by_key[key] = row
+    for r in rows:  # a drill teaches in rounds; it opens first, its read-through is the second link
+        r['pages'].sort(key=lambda kp: kp[0] != 'drill')
+    return rows
+
+LI_RE = re.compile(r'<li\b(?:(?!</li>).)*?</li>', re.S)
+
+def parse_map(c):
+    """The course map's tick store: its localStorage key and which box (data-k) is which lesson."""
+    s = open(f'{c}/index.html', encoding='utf8').read()
+    k = re.search(r'const KEY = "([^"]+)"', s)
+    items = {}
+    for li in LI_RE.finditer(s):
+        mk = re.search(r'<input type="checkbox" data-k="([^"]+)"', li.group(0))
+        ml = re.search(r'href="(lessons/[^"#]+)"', li.group(0))
+        if mk and ml:
+            items[mk.group(1)] = f'{c}/' + urllib.parse.unquote(ml.group(1))
+    return {'key': k.group(1), 'items': items} if k and items else None
+
+COURSE, TITLES = {}, {'plan.html': 'Day plan'}
+for c in courses:
+    lessons = []
+    for f in sorted(glob.glob(f'{c}/lessons/*.html')):
+        num = re.match(r'(\d+)-', os.path.basename(f))
+        lessons.append((f, (num.group(1).lstrip('0') or '0') + ' · ' + strip_course(title_of(f, os.path.basename(f)), c)))
+    refs = [(f, strip_course(title_of(f, os.path.basename(f)), c)) for f in sorted(glob.glob(f'{c}/reference/*.html'))]
+    rows = note_rows(c)
+    cmap = parse_map(c)
+    COURSE[c] = dict(lessons=lessons, refs=refs, rows=rows, map=cmap)
+    TITLES[f'{c}/index.html'] = f'{c} course map'
+    TITLES.update(dict(lessons)); TITLES.update(dict(refs))
+    for r in rows:
+        for kind, f in r['pages']:
+            TITLES[f] = (r['tag'] + ' ' if r['tag'] else '') + r['label'] + (f' · {kind}' if len(r['pages']) > 1 else '')
+    if cmap:
+        missing = [f for f, _ in lessons if f not in cmap['items'].values()]
+        for f in missing:
+            print('  NOT ON ITS COURSE MAP (add it to the map):', f)
+    else:
+        print(f'  {c}: no tick store found on the course map; lessons count as done from their quiz only')
+
+# 4. Fonts: reuse the @font-face rules (data: URIs) from the day plan so the page works offline
+fonts = ''
+if os.path.exists('plan.html'):
+    fonts = ''.join(re.findall(r'@font-face\s*\{.*?\}', open('plan.html', encoding='utf8').read(), re.S))
+
+# Tracking. Every published page except the landing page records, in this browser only (localStorage
+# key teach-track-v1): visits, active minutes per day, and each finished lesson quiz (score and date).
+# Active time counts only while the tab is visible and the reader did something in the last 3 minutes.
+# A quiz is finished when every question in the page's kit quizzes is answered.
+# teachTrack.auto(plan) ticks a day-plan item from these records by the item's "auto" rule (plan.py
+# box()). teachTrack.syncMap(map) ticks a lesson's box on its course map once its quiz is finished.
+# Both leave alone an item or box that was ever ticked or unticked by hand.
 TRACK_JS = r"""(function(){"use strict";
 var K="teach-track-v1",P=__PATH__;
 function rd(){try{var s=JSON.parse(localStorage.getItem(K)||"{}");return s&&typeof s==="object"?s:{}}catch(e){return{}}}
@@ -126,7 +181,15 @@ function auto(plan){
     if(it.auto&&!(it.k in st)&&ok(it.auto,D.date)){st[it.k]=true;done[it.k]=1;changed=true}})});
   if(changed){try{localStorage.setItem(plan.key,JSON.stringify(st))}catch(e){}T.auto=done;wr(T)}
   return done}
-window.teachTrack={key:K,read:rd,write:wr,day:day,auto:auto};
+function syncMap(m){
+  if(!m||!m.key||!m.items)return{};
+  var pages=rd().pages||{},st={},ch=false,k;
+  try{st=JSON.parse(localStorage.getItem(m.key)||"{}")}catch(e){}
+  if(!st||typeof st!=="object")st={};
+  for(k in m.items)if(!(k in st)&&quizDays(pages,m.items[k]).length){st[k]=true;ch=true}
+  if(ch){try{localStorage.setItem(m.key,JSON.stringify(st))}catch(e){}}
+  return st}
+window.teachTrack={key:K,read:rd,write:wr,day:day,auto:auto,syncMap:syncMap};
 if(!P)return;
 upd(function(s,pg){var n=Date.now();pg.visits++;pg.first=pg.first||n;pg.last=n});
 var seen=Date.now(),last=Date.now();
@@ -149,41 +212,37 @@ document.addEventListener("click",function(e){
 def track_js(path):
     return TRACK_JS.replace('__PATH__', json.dumps(path))
 
-# 3b. the dashboard (pre-rendered lists; the browser fills in status from the records)
+# 5. The landing page. Rows are pre-rendered; the browser fills in progress and countdowns from the
+# records, and orders the courses by their next test.
+def date_label(e):
+    return f'{datetime.date.fromisoformat(e["date"]):%a %-d %b}' + (f' {e["time"]}' if e.get('time') else '')
+
 exam_by = {}
 for e in EXAMS:
     exam_by.setdefault(e['course'], []).append(e)
 
-def item_li(p, t, sub=''):
-    return (f'<li data-p="{esc(p)}"><a href="{href(p)}">{esc(t)}</a>' + (f' <span class="sub">{esc(sub)}</span>' if sub else '')
-            + '<span class="st"></span></li>')
+def next_exam(c):
+    return next((e for e in exam_by.get(c, []) if e['date'] >= today), None)
 
-blocks = []
-order = [x for x in data if x[0] in PLAN_COURSES] + [x for x in data if x[0] not in PLAN_COURSES]
-for c, idx, lessons, refs, revision, weekly in order:
-    inplan = c in PLAN_COURSES
-    rows = ''.join(f'<li class="ls" data-p="{esc(p)}"' + (' data-off' if p in OFF else '') + f'><a href="{href(p)}">{esc(t)}</a><span class="st"></span></li>'
-                   for p, t, _ in lessons)
-    others = []
-    for label, items in (('Reference', refs), ('Cheat sheets and revision', revision), ('Notes and drills, by week', weekly)):
-        if items:
-            others.append(f'<h4>{label} <span class="n">{len(items)}</span></h4><ul class="pages">' + ''.join(item_li(*x) for x in items) + '</ul>')
-    n_other = len(refs) + len(revision) + len(weekly)
-    tests = ''.join(f'<span class="test" data-date="{esc(e["date"])}">{esc(e["what"])} · {datetime.date.fromisoformat(e["date"]):%a %-d %b}<b></b></span>'
-                    for e in exam_by.get(c, []))
-    blocks.append(
-        f'<section class="course card" id="{esc(c)}"' + (' data-plan' if inplan else '') + '>'
-        f'<header><h2><a href="{href(idx)}">{esc(c)}</a></h2>'
-        + ('' if inplan else '<span class="chip">Not on the day plan</span>') + f'{tests}</header>'
-        + (f'<p class="scope">{esc(SCOPE[c])}</p>' if c in SCOPE else '')
-        + (f'<div class="meter" aria-hidden="true"><i class="d"></i><i class="o"></i></div><p class="tally">{len(lessons)} lessons</p>' if lessons else '')
-        + (f'<ol class="lessons">{rows}</ol>' if lessons else '')
-        + (f'<details><summary>Reference, cheat sheets and notes <span class="n">{n_other}</span> <span class="seen"></span></summary>{"".join(others)}</details>' if others else '')
-        + '</section>')
+def course_li(c):
+    d = COURSE[c]
+    x = next_exam(c)
+    if exam_by.get(c):
+        test = f'<span class="test"{"" if x else " hidden"}>' + (f'{esc(x["what"])} · {esc(date_label(x))}' if x else '') + '</span>'
+    else:
+        test = '<span class="chip">Not on the day plan</span>' if c not in PLAN_COURSES else ''
+    return (f'<li class="card course" data-c="{esc(c)}"><div class="ctop"><h3><a class="code" href="{href(c + "/index.html")}">{esc(c)}</a></h3>{test}</div>'
+            '<div class="meter" aria-hidden="true"><i class="d"></i><i class="o"></i></div>'
+            f'<p class="tally">{len(d["lessons"])} lessons</p><p class="cont" hidden></p></li>')
 
-nav = ''.join(f'<a href="#{esc(c)}">{esc(c)}</a>' for c, *_ in order)
-total = sum(len(l) + len(r) + len(a) + len(b) for _, _, l, r, a, b in data)
-today = datetime.date.today().isoformat()
+order = sorted(courses, key=lambda c: ((next_exam(c) or {}).get('date', '9999-12-31'), c not in PLAN_COURSES, c))
+first = next((e for e in sorted(EXAMS, key=lambda e: e['date']) if e['date'] >= today), None)
+next_line = (f'Next test: <b>{esc(first["course"])} {esc(first["what"])}</b> · {esc(date_label(first))}' if first else 'No dated test ahead.')
+SITE = {'courses': [{'c': c, 'href': f'{c}/index.html', 'map': COURSE[c]['map'], 'inplan': c in PLAN_COURSES,
+                     'lessons': [f for f, _ in COURSE[c]['lessons']], 'off': sorted(f for f, _ in COURSE[c]['lessons'] if f in OFF)}
+                    for c in courses],
+        'titles': TITLES}
+total = sum(len(d['lessons']) + len(d['refs']) + sum(len(r['pages']) for r in d['rows']) for d in COURSE.values())
 
 PAGE = r'''<!doctype html>
 <html lang="en">
@@ -198,66 +257,89 @@ __FONTS__
   --display:"Archivo Black","Arial Black",sans-serif; --body:"Inter","Helvetica Neue",Arial,sans-serif; color-scheme:light; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 var(--body); }
-main { max-width:72rem; margin:0 auto; padding:1.6rem 1rem 4rem; }
-h1 { font:2.4rem/1.05 var(--display); margin:.2rem 0 .4rem; text-wrap:balance; }
+main { max-width:72rem; margin:0 auto; padding:1.6rem 1rem 3rem; }
+h1 { font:2.4rem/1.05 var(--display); margin:0 0 .4rem; text-wrap:balance; }
 h2 { font:1.35rem/1.2 var(--display); margin:0; text-wrap:balance; }
 h3 { font:700 .78rem/1.2 var(--body); text-transform:uppercase; letter-spacing:.07em; margin:0 0 .7rem; color:var(--muted); }
-h4 { font:600 .8rem/1 var(--body); text-transform:uppercase; letter-spacing:.06em; margin:1rem 0 .4rem; color:var(--muted); }
 p { text-wrap:pretty; }
 a { color:var(--ink); text-decoration-thickness:2px; text-underline-offset:3px; }
 a:hover, a:focus-visible { background:var(--accent-soft); outline:none; }
-.lede { color:var(--muted); margin:0; max-width:44rem; }
-.num, .n, .tally, .st, .test b, .kpi .big { font-variant-numeric:tabular-nums; }
-.top { display:flex; flex-wrap:wrap; gap:.6rem; margin:1rem 0 1.4rem; }
-.top a { border:var(--bw) solid var(--ink); border-radius:var(--r); background:var(--surface); padding:.35rem .8rem; font-weight:600; text-decoration:none; box-shadow:3px 3px 0 var(--ink); }
-.top a.plan { background:var(--accent); color:var(--surface); }
-.top a:hover { background:var(--accent-soft); }
-.top a.plan:hover { background:#c92f1f; }
+[hidden] { display:none !important; }
 .card { background:var(--surface); border:var(--bw) solid var(--ink); border-radius:var(--r); box-shadow:var(--sh); padding:1rem 1.2rem; min-width:0; }
-@supports (corner-shape: squircle) { .card, .top a { corner-shape:squircle; border-radius:18px; } }
-.n, .sub { font:500 .8rem var(--body); color:var(--muted); }
+@supports (corner-shape: squircle) { .card, .btn { corner-shape:squircle; border-radius:18px; } }
 
-/* KPI row */
-.kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(12.5rem, 1fr)); gap:1rem; margin:0 0 1.4rem; }
-.kpi { display:flex; flex-direction:column; gap:.15rem; }
-.kpi h3 { margin:0; }
-.kpi .big { font:2.1rem/1.1 var(--display); }
-.kpi .big small { font:600 .95rem var(--body); color:var(--muted); margin-left:.25rem; }
-.kpi .sub { font-size:.85rem; }
-.kpi.alert { background:var(--ink); color:var(--bg); }
-.kpi.alert h3, .kpi.alert .sub, .kpi.alert .big small { color:var(--bg); }
-.bar { height:10px; border:2px solid var(--ink); border-radius:999px; overflow:hidden; margin:.35rem 0 .1rem; background:var(--bg); }
-.bar i { display:block; height:100%; width:0; background:var(--accent); }
+/* Head */
+.head { display:flex; flex-wrap:wrap; gap:.8rem 1.4rem; align-items:flex-end; justify-content:space-between; margin:0 0 1.4rem; }
+.lede { margin:0; color:var(--muted); font-size:1.05rem; font-variant-numeric:tabular-nums; }
+.lede b { color:var(--ink); }
+.btn { display:inline-flex; align-items:center; min-height:44px; padding:.45rem 1.1rem; border:var(--bw) solid var(--ink); border-radius:var(--r);
+  background:var(--accent); color:var(--surface); font-weight:700; text-decoration:none; box-shadow:3px 3px 0 var(--ink); }
+.btn:hover, .btn:focus-visible { background:#c92f1f; }
+.btn:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
 
-/* main grid */
-.grid { display:grid; grid-template-columns:minmax(0, 1.55fr) minmax(0, 1fr); gap:1.4rem; align-items:start; margin-bottom:1.6rem; }
-.side { display:grid; gap:1.4rem; }
-@media (max-width:52rem) { .grid { grid-template-columns:minmax(0, 1fr); } }
+/* Today and courses, side by side; one column on a narrow screen */
+.grid { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:1.4rem; align-items:start; margin-bottom:1.4rem; }
+@media (max-width:60rem) { .grid { grid-template-columns:minmax(0, 1fr); } }
 
 /* Today */
-.today h2 { display:flex; flex-wrap:wrap; gap:.3rem .8rem; align-items:baseline; margin-bottom:.4rem; }
+.today h2 { display:flex; flex-wrap:wrap; gap:.3rem .8rem; align-items:baseline; margin-bottom:.5rem; }
 .today h2 .when { font:500 .95rem var(--body); color:var(--muted); }
-.tasks { list-style:none; padding:0; margin:0; }
-.tasks li + li { border-top:1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
-.tasks label { display:grid; grid-template-columns:26px 5.2rem 1fr; gap:.6rem; align-items:start; padding:.5rem 0; min-height:44px; cursor:pointer; }
+.tasks { list-style:none; padding:0; margin:0 -.6rem; display:grid; gap:.2rem; }
+.tasks label { display:grid; grid-template-columns:26px 5.2rem 1fr; gap:.6rem; align-items:start; padding:.5rem .6rem; min-height:44px; cursor:pointer; border-radius:8px; }
 .tasks input { width:20px; height:20px; margin:.15rem 0 0; accent-color:var(--accent); cursor:pointer; }
 .tasks .tag { font:700 .75rem/1.9 var(--body); letter-spacing:.04em; }
 .tasks li.extra .tag { color:var(--muted); }
+.tasks li.next label { background:var(--accent-soft); }
 .tasks li.done .body, .tasks li.done .body a { text-decoration:line-through; color:var(--muted); }
 .auto-mark { display:inline-block; margin-left:.4rem; font:700 .68rem/1 var(--body); letter-spacing:.05em; text-transform:uppercase; border:1.5px solid currentColor; border-radius:4px; padding:.15rem .3rem; text-decoration:none; vertical-align:1px; }
-.today .foot { margin:.7rem 0 0; font-size:.88rem; color:var(--muted); }
+.today .foot { margin:.8rem 0 0; font-size:.9rem; color:var(--muted); }
 .today .foot a { font-weight:600; }
+.today .foot + .foot { margin-top:.3rem; font-size:.82rem; }
 @media (max-width:30rem) { .tasks label { grid-template-columns:26px 1fr; } .tasks .body { grid-column:2; } }
 
-/* Tests */
-.exams { list-style:none; margin:0; padding:0; display:grid; gap:.45rem; }
-.exams li { display:grid; grid-template-columns:4.6rem 1fr; gap:.7rem; align-items:center; }
-.exams .cd { font:700 .82rem/1 var(--body); text-align:center; border:2px solid var(--ink); border-radius:6px; padding:.35rem .2rem; font-variant-numeric:tabular-nums; }
-.exams li.soon .cd { background:var(--ink); color:var(--bg); outline:2px solid var(--accent); outline-offset:1px; }
-.exams .what { font-size:.92rem; }
-.exams .what span { color:var(--muted); }
+/* Courses: the whole card opens the course map */
+.side .label { font:700 .78rem/1.2 var(--body); text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:.15rem 0 .7rem; }
+.clist { list-style:none; margin:0; padding:0; display:grid; gap:1rem; }
+.course { position:relative; padding:.8rem 1.1rem .85rem; }
+.course:hover { background:color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.course:has(.code:focus-visible) { outline:3px solid var(--accent); outline-offset:3px; }
+.ctop { display:flex; flex-wrap:wrap; gap:.35rem .6rem; align-items:center; justify-content:space-between; margin-bottom:.55rem; }
+.course h3 { margin:0; font:1.3rem/1.15 var(--display); letter-spacing:0; text-transform:none; color:var(--ink); }
+.course .code { text-decoration:none; }
+.course .code:hover, .course .code:focus-visible { background:none; }
+.course .code::after { content:""; position:absolute; inset:0; }
+.chip, .test { font:600 .76rem/1.2 var(--body); border:2px solid var(--ink); border-radius:6px; padding:.28rem .45rem; font-variant-numeric:tabular-nums; }
+.test b { font-weight:700; margin-left:.35rem; }
+.test.soon { background:var(--ink); color:var(--bg); }
+.chip { color:var(--muted); border-color:var(--muted); }
+.meter { display:flex; height:12px; border:2px solid var(--ink); border-radius:999px; overflow:hidden; background:var(--bg); }
+.meter i { display:block; height:100%; width:0; }
+.meter .d { background:var(--ink); }
+.meter .o { background:var(--accent); }
+.tally { font-size:.85rem; color:var(--muted); margin:.4rem 0 0; font-variant-numeric:tabular-nums; }
+.cont { position:relative; z-index:1; width:fit-content; max-width:100%; font-size:.88rem; color:var(--muted); margin:.3rem 0 0; overflow-wrap:anywhere; }
+.cont a { font-weight:600; }
 
-/* Study-time chart: HTML columns, one axis (minutes) */
+/* Study record, folded */
+.record { padding:0; margin-bottom:1rem; }
+.record summary { list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .8rem; min-height:52px; padding:.7rem 1.2rem; border-radius:var(--r); }
+.record summary::-webkit-details-marker { display:none; }
+.record summary::before { content:""; width:.5rem; height:.5rem; border-right:2.5px solid var(--ink); border-bottom:2.5px solid var(--ink); transform:rotate(-45deg); margin:0 .2rem 0 .1rem; }
+.record[open] summary::before { transform:rotate(45deg); }
+.record summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.record .rt { font:1.1rem/1.2 var(--display); }
+.record .rs { font-size:.88rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.record .inner { padding:0 1.2rem 1.2rem; display:grid; gap:1.4rem; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); gap:1rem; }
+.stat { border:2px solid var(--ink); border-radius:var(--r); padding:.7rem .85rem; display:flex; flex-direction:column; gap:.1rem; }
+.stat h3 { margin:0; }
+.stat .big { font:1.8rem/1.15 var(--display); font-variant-numeric:tabular-nums; }
+.stat .big small { font:600 .9rem var(--body); color:var(--muted); margin-left:.25rem; }
+.stat .sub { font-size:.82rem; color:var(--muted); }
+.bar { height:10px; border:2px solid var(--ink); border-radius:999px; overflow:hidden; margin:.3rem 0 .1rem; background:var(--bg); }
+.bar i { display:block; height:100%; width:0; background:var(--accent); }
+.rgrid { display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr); gap:1.4rem; align-items:start; }
+@media (max-width:52rem) { .rgrid { grid-template-columns:minmax(0, 1fr); } }
 .chart { position:relative; }
 .cols { display:grid; grid-template-columns:repeat(14, minmax(0, 1fr)); gap:4px; height:130px; align-items:end; border-bottom:2px solid var(--ink); position:relative; }
 .cols .gl { position:absolute; left:0; right:0; border-top:1px dashed color-mix(in srgb, var(--ink) 25%, transparent); pointer-events:none; }
@@ -275,94 +357,66 @@ a:hover, a:focus-visible { background:var(--accent-soft); outline:none; }
 .legend i.pl { height:0; border-top:3px solid var(--accent); border-radius:0; vertical-align:3px; background:none; }
 .tip { position:absolute; z-index:5; pointer-events:none; background:var(--ink); color:var(--bg); font:500 .8rem/1.35 var(--body); padding:.4rem .55rem; border-radius:6px; white-space:nowrap; transform:translate(-50%, -100%); display:none; }
 .empty { font-size:.88rem; color:var(--muted); margin:.4rem 0 0; }
-
-/* Recent */
 .recent { list-style:none; margin:0; padding:0; display:grid; gap:.35rem; font-size:.92rem; }
 .recent li { display:flex; justify-content:space-between; gap:.8rem; }
 .recent li a { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .recent li span { color:var(--muted); white-space:nowrap; font-size:.82rem; font-variant-numeric:tabular-nums; }
-
-/* Courses */
-.courses { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap:1.4rem; }
-.course header { display:flex; flex-wrap:wrap; gap:.4rem .6rem; align-items:center; margin-bottom:.5rem; }
-.course header h2 { margin-right:auto; }
-.chip, .test { font:600 .76rem/1 var(--body); border:2px solid var(--ink); border-radius:6px; padding:.3rem .45rem; }
-.test b { font-weight:700; margin-left:.35rem; }
-.test.soon { background:var(--ink); color:var(--bg); }
-.test.past { opacity:.55; text-decoration:line-through; }
-.chip { color:var(--muted); border-color:var(--muted); }
-.scope { margin:.2rem 0 .6rem; padding:.45rem .7rem; border-left:4px solid var(--accent); background:var(--accent-soft); font-size:.88rem; }
-.meter { display:flex; gap:2px; height:12px; border:2px solid var(--ink); border-radius:999px; overflow:hidden; background:var(--bg); }
-.meter i { display:block; height:100%; width:0; }
-.meter .d { background:var(--ink); }
-.meter .o { background:var(--accent); }
-.tally { font-size:.85rem; color:var(--muted); margin:.3rem 0 .6rem; }
-.tally .k { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 .3rem 0 .1rem; vertical-align:-1px; }
-.tally .k.d { background:var(--ink); } .tally .k.o { background:var(--accent); }
-.lessons { list-style:none; margin:0; padding:0; }
-.lessons li, .pages li { display:flex; gap:.6rem; align-items:baseline; justify-content:space-between; padding:.22rem 0; }
-.lessons li a, .pages li a { min-width:0; }
-.st { flex:none; font:600 .74rem/1.2 var(--body); color:var(--muted); white-space:nowrap; }
-.st.done { color:var(--ink); }
-.st.done::before { content:""; display:inline-block; width:.55rem; height:.55rem; border-radius:2px; background:var(--ink); margin-right:.3rem; }
-.st.opened::before { content:""; display:inline-block; width:.55rem; height:.55rem; border-radius:2px; background:var(--accent); margin-right:.3rem; }
-.lessons li[data-off] a { color:var(--muted); }
-.pages { list-style:none; margin:0; padding:0; }
-details { margin-top:.8rem; border-top:2px solid var(--ink); padding-top:.5rem; }
-summary { cursor:pointer; font-weight:600; min-height:44px; display:flex; align-items:center; gap:.4rem; }
-summary .seen { font:500 .8rem var(--body); color:var(--muted); }
-
-/* Data */
-.data { margin-top:1.6rem; display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:center; font-size:.88rem; color:var(--muted); }
-.data button, .data label.btn { font:600 .85rem var(--body); color:var(--ink); background:var(--surface); border:2px solid var(--ink); border-radius:8px; padding:.45rem .8rem; min-height:44px; cursor:pointer; box-shadow:2px 2px 0 var(--ink); }
-.data button:hover, .data label.btn:hover, .data button:focus-visible, .data label.btn:focus-within { background:var(--accent-soft); }
+.data { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:center; font-size:.88rem; color:var(--muted); }
+.data button, .data label.btn2 { font:600 .85rem var(--body); color:var(--ink); background:var(--surface); border:2px solid var(--ink); border-radius:8px; padding:.45rem .8rem; min-height:44px; cursor:pointer; box-shadow:2px 2px 0 var(--ink); }
+.data button:hover, .data label.btn2:hover, .data button:focus-visible, .data label.btn2:focus-within { background:var(--accent-soft); }
 .data input[type=file] { position:absolute; opacity:0; width:1px; height:1px; }
 .data .msg { color:var(--ink); font-weight:600; }
-footer { color:var(--muted); font-size:.85rem; margin-top:1rem; }
-@media (max-width:30rem) { h1 { font-size:1.9rem; } .kpi .big { font-size:1.7rem; } }
+footer { color:var(--muted); font-size:.85rem; }
+@media (max-width:30rem) { h1 { font-size:1.9rem; } .stat .big { font-size:1.6rem; } }
 </style>
 </head>
 <body>
 <main>
-<h1>Teach · __SEM__</h1>
-<p class="lede">Your progress on every course, from what you open and the quizzes you finish in this browser. __TOTAL__ pages.</p>
-<nav class="top" aria-label="Courses"><a class="plan" href="plan.html">Day plan</a>__NAV__</nav>
-
-<section class="kpis" aria-label="Progress at a glance">
-  <div class="card kpi" id="k-test"><h3>Next test</h3><div class="big">–</div><div class="sub"></div></div>
-  <div class="card kpi" id="k-plan"><h3>Day plan so far</h3><div class="big">–</div><div class="bar"><i></i></div><div class="sub"></div></div>
-  <div class="card kpi" id="k-lessons"><h3>Lessons finished</h3><div class="big">–</div><div class="bar"><i></i></div><div class="sub"></div></div>
-  <div class="card kpi" id="k-time"><h3>Study time, 7 days</h3><div class="big">–</div><div class="sub"></div></div>
-  <div class="card kpi" id="k-streak"><h3>Days fully on plan</h3><div class="big">–</div><div class="sub"></div></div>
-</section>
+<header class="head">
+  <div><h1>Teach · __SEM__</h1><p class="lede" id="next">__NEXT__</p></div>
+  <a class="btn" href="plan.html">Day plan</a>
+</header>
 
 <div class="grid">
   <section class="card today" id="today" aria-live="polite"><h2>Today</h2><p class="foot">Loading the day plan.</p></section>
-  <div class="side">
-    <section class="card" aria-labelledby="h-tests"><h3 id="h-tests">Tests</h3><ul class="exams" id="exams"></ul></section>
-    <section class="card chart" aria-labelledby="h-time"><h3 id="h-time">Minutes studied, last 14 days</h3><div id="chart"></div><div class="tip" id="tip" role="status"></div></section>
-    <section class="card" aria-labelledby="h-recent"><h3 id="h-recent">Recently opened</h3><ul class="recent" id="recent"></ul></section>
+  <section class="side" aria-labelledby="h-courses">
+    <h2 class="label" id="h-courses">Courses · lessons, notes and drills</h2>
+    <ul class="clist" id="clist">__COURSES__</ul>
+  </section>
+</div>
+
+<details class="card record" id="record">
+  <summary><span class="rt">Study record</span><span class="rs" id="rec-sum"></span></summary>
+  <div class="inner">
+    <div class="stats">
+      <div class="stat" id="k-time"><h3>Study time, 7 days</h3><div class="big">–</div><div class="sub"></div></div>
+      <div class="stat" id="k-plan"><h3>Day plan so far</h3><div class="big">–</div><div class="bar"><i></i></div><div class="sub"></div></div>
+      <div class="stat" id="k-streak"><h3>Days fully on plan</h3><div class="big">–</div><div class="sub"></div></div>
+    </div>
+    <div class="rgrid">
+      <section class="chart" aria-labelledby="h-time"><h3 id="h-time">Minutes studied, last 14 days</h3><div id="chart"></div><div class="tip" id="tip" role="status"></div></section>
+      <section aria-labelledby="h-recent"><h3 id="h-recent">Recently opened</h3><ul class="recent" id="recent"></ul></section>
+    </div>
+    <div class="data">
+      <span>Progress is saved in this browser only. Keep a copy, or move it to another device:</span>
+      <button type="button" id="save">Save a copy</button>
+      <label class="btn2">Load a copy<input type="file" id="load" accept="application/json,.json"></label>
+      <span class="msg" id="msg" role="status"></span>
+    </div>
   </div>
-</div>
-
-<div class="courses">__BLOCKS__</div>
-
-<div class="data" id="data">
-  <span>Progress is saved in this browser only. Keep a copy, or move it to another device:</span>
-  <button type="button" id="save">Save a copy</button>
-  <label class="btn">Load a copy<input type="file" id="load" accept="application/json,.json"></label>
-  <span class="msg" id="msg" role="status"></span>
-</div>
-<footer>Rebuilt __TODAY__. Course readings (PDFs) are not published, so links to them do not open here.</footer>
+</details>
+<footer>Rebuilt __TODAY__. Each course map lists its lessons, notes and drills. Course readings (PDFs) are not published, so links to them do not open here.</footer>
 </main>
 <script type="application/json" id="plan-data">__PLAN__</script>
+<script type="application/json" id="site-data">__SITE__</script>
 <script>__TRACK__</script>
 <script>
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[ch]);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[ch]);
   const T = window.teachTrack;
+  const SITE = JSON.parse($("#site-data").textContent);
   let plan = null;
   try { plan = JSON.parse($("#plan-data").textContent); } catch (e) { plan = null; }
   if (plan && !(plan.days && plan.days.length)) plan = null;
@@ -376,19 +430,27 @@ footer { color:var(--muted); font-size:.85rem; margin-top:1rem; }
   const ago = (t) => { const m = Math.round((Date.now() - t) / 6e4);
     return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const when = (n) => n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
-  const readPlan = () => { try { return JSON.parse(localStorage.getItem(plan.key) || "{}") || {}; } catch (e) { return {}; } };
-  const writePlan = (s) => { try { localStorage.setItem(plan.key, JSON.stringify(s)); } catch (e) {} };
-  const titles = {"plan.html": "Day plan"};
-  $$("[data-p] > a").forEach((a) => { titles[a.parentElement.dataset.p] = a.textContent; });
+  const readJSON = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const readPlan = () => readJSON(plan.key);
+  const writePlan = (s) => writeJSON(plan.key, s);
+  const title = (p) => SITE.titles[p] || p.split("/").pop().replace(/\.html$/, "");
+  const mapKeys = SITE.courses.map((c) => c.map && c.map.key).filter(Boolean);
+  const nextTest = (today, course) => (plan ? plan.exams || [] : []).filter((x) => (!course || x.course === course) && diff(x.date, today) >= 0)[0] || null;
+  const testText = (x) => fmt(x.date) + (x.time ? " " + x.time : "");
 
-  function status(pg) {
-    const q = (pg && pg.quiz) || [];
-    if (q.length) {
-      const best = q.reduce((b, a) => (a.r / a.n > b.r / b.n ? a : b), q[0]), last = q[q.length - 1];
-      return { s: "done", text: `Quiz ${best.r}/${best.n}` + (q.length > 1 ? ` · ${q.length}x` : "") + ` · ${fmt(last.d, { day: "numeric", month: "short" })}` };
-    }
-    if (pg && pg.visits) return { s: "opened", text: `Opened · ${dur(pg.secs || 0)}` };
-    return { s: "", text: "" };
+  // A lesson is done when its box on the course map is ticked, so this count and the map's own
+  // "Done" counter are the same number. Finishing a quiz ticks the box (teachTrack.syncMap) unless
+  // the box was ticked or unticked by hand. A lesson with no box counts as done once its quiz is finished.
+  function courseState(c, pages) {
+    const st = c.map ? T.syncMap(c.map) : {}, keyOf = {};
+    if (c.map) for (const k in c.map.items) keyOf[c.map.items[k]] = k;
+    let done = 0, opened = 0;
+    c.lessons.forEach((p) => {
+      const k = keyOf[p], pg = pages[p] || {};
+      if (k ? st[k] === true : (pg.quiz || []).length > 0) done++; else if (pg.visits) opened++;
+    });
+    return { done, opened, n: c.lessons.length };
   }
 
   function render() {
@@ -396,91 +458,11 @@ footer { color:var(--muted); font-size:.85rem; margin-top:1rem; }
     const autoK = plan ? T.auto(plan) : {};
     const st = plan ? readPlan() : {};
     const tr = T.read(), pages = tr.pages || {}, days = tr.days || {};
-
-    // 1. course cards
-    let lDone = 0, lOpen = 0, lAll = 0;
-    $$(".course").forEach((card) => {
-      let d = 0, o = 0, n = 0;
-      $$("[data-p]", card).forEach((li) => {
-        const r = status(pages[li.dataset.p]), off = li.hasAttribute("data-off"), lesson = li.classList.contains("ls");
-        const span = $(".st", li);
-        span.className = "st " + r.s;
-        span.textContent = off && !r.s ? "Not on end-sem" : r.text;
-        if (!lesson || off) return;
-        n++; if (r.s === "done") d++; else if (r.s === "opened") o++;
-      });
-      const m = $(".meter", card);
-      if (m && n) {
-        $(".d", m).style.width = `${(d / n) * 100}%`; $(".o", m).style.width = `${(o / n) * 100}%`;
-        const offN = $$(".ls[data-off]", card).length;
-        $(".tally", card).innerHTML = `<span class="k d"></span>${d} finished · <span class="k o"></span>${o} opened · ${n - d - o} not started`
-          + (offN ? ` · ${offN} not on the end-sem` : "");
-      }
-      const notes = $$(".pages [data-p]", card), seen = notes.filter((li) => pages[li.dataset.p]).length;
-      const sum = $("summary .seen", card); if (sum) sum.textContent = seen ? `· ${seen} opened` : "";
-      $$(".test", card).forEach((t) => { const k = diff(t.dataset.date, today);
-        t.classList.toggle("past", k < 0); t.classList.toggle("soon", k >= 0 && k <= 3); $("b", t).textContent = k < 0 ? "" : when(k); });
-      if (card.hasAttribute("data-plan")) { lDone += d; lOpen += o; lAll += n; }
-    });
-
-    // 2. KPIs
-    const exams = (plan ? plan.exams || [] : []).filter((x) => diff(x.date, today) >= 0);
-    const kt = $("#k-test");
-    if (exams.length) {
-      const x = exams[0], k = diff(x.date, today);
-      $(".big", kt).innerHTML = k === 0 ? "Today" : k === 1 ? "Tomorrow" : `${k}<small>days</small>`;
-      $(".sub", kt).textContent = `${x.course} ${x.what} · ${fmt(x.date)}${x.time ? " " + x.time : ""}`;
-      kt.classList.toggle("alert", k <= 2);
-    } else { $(".big", kt).textContent = "None"; $(".sub", kt).textContent = "No dated test ahead."; }
-
-    const kp = $("#k-plan");
-    if (plan) {
-      const core = plan.days.flatMap((D) => D.items.filter((i) => !i.extra).map((i) => ({ i, date: D.date })));
-      const due = core.filter((x) => x.date <= today), dueDone = due.filter((x) => st[x.i.k]).length;
-      const all = core.filter((x) => st[x.i.k]).length;
-      $(".big", kp).innerHTML = `${dueDone}<small>/ ${due.length}</small>`;
-      $(".bar i", kp).style.width = due.length ? `${(dueDone / due.length) * 100}%` : "0";
-      $(".sub", kp).textContent = due.length ? `core items due by today · ${all} of ${core.length} in the whole plan` : `The plan starts ${fmt(plan.days[0].date)}.`;
-    }
-    const kl = $("#k-lessons");
-    $(".big", kl).innerHTML = `${lDone}<small>/ ${lAll}</small>`;
-    $(".bar i", kl).style.width = lAll ? `${(lDone / lAll) * 100}%` : "0";
-    $(".sub", kl).textContent = `quiz done, end-sem scope · ${lOpen} opened, not finished`;
-
-    const week = Array.from({ length: 7 }, (_, i) => shift(today, -i));
-    const secs = week.reduce((s, d) => s + ((days[d] && days[d].secs) || 0), 0);
-    const tracked = Object.keys(days).sort();
-    $("#k-time .big").textContent = tracked.length ? dur(secs) : "–";
-    $("#k-time .sub").textContent = tracked.length
-      ? `today ${dur((days[today] && days[today].secs) || 0)} · counted since ${fmt(tracked[0], { day: "numeric", month: "short" })}`
-      : "Counts the time you spend on lesson and note pages, from your next visit.";
-
-    const ks = $("#k-streak");
-    if (plan) {
-      const full = (D) => D.items.filter((i) => !i.extra).every((i) => st[i.k]);
-      const byDate = Object.fromEntries(plan.days.map((D) => [D.date, D]));
-      let k = 0, d = byDate[today] && full(byDate[today]) ? today : shift(today, -1);
-      while (byDate[d] && full(byDate[d])) { k++; d = shift(d, -1); }
-      $(".big", ks).innerHTML = `${k}<small>${k === 1 ? "day" : "days"}</small>`;
-      $(".sub", ks).textContent = "in a row with every core item ticked";
-    }
-
-    // 3. Today
+    const x = nextTest(today);
+    $("#next").innerHTML = x ? `Next test: <b>${esc(x.course)} ${esc(x.what)}</b> · ${esc(testText(x))} · <b>${when(diff(x.date, today))}</b>` : "No dated test ahead.";
     renderToday(today, st, autoK);
-
-    // 4. Tests list
-    $("#exams").innerHTML = exams.length ? exams.map((x) => { const k = diff(x.date, today);
-      return `<li class="${k <= 2 ? "soon" : ""}"><span class="cd">${k === 0 ? "Today" : k === 1 ? "Tmrw" : k + " days"}</span>`
-        + `<span class="what"><b>${esc(x.course)}</b> ${esc(x.what)}<br><span>${fmt(x.date)}${x.time ? " · " + esc(x.time) : ""}</span></span></li>`; }).join("")
-      : `<li class="empty">No dated test ahead.</li>`;
-
-    // 5. chart
-    renderChart(today, days, tracked[0]);
-
-    // 6. recent
-    const rec = Object.entries(pages).filter(([, v]) => v.last).sort((a, b) => b[1].last - a[1].last).slice(0, 7);
-    $("#recent").innerHTML = rec.length ? rec.map(([p, v]) => `<li><a href='${esc(encodeURI(p))}'>${esc(titles[p] || p.split("/").pop().replace(/\.html$/, ""))}</a><span>${ago(v.last)}</span></li>`).join("")
-      : `<li class="empty">Nothing yet. Open a lesson and it shows here.</li>`;
+    renderCourses(today, pages);
+    renderRecord(today, st, days, pages);
   }
 
   function renderToday(today, st, autoK) {
@@ -488,21 +470,84 @@ footer { color:var(--muted); font-size:.85rem; margin-top:1rem; }
     if (!plan) { box.innerHTML = '<h2>Today</h2><p class="foot">The day plan was not found when this page was built. <a href="plan.html">Open the day plan</a>.</p>'; return; }
     const day = plan.days.find((d) => d.date === today);
     if (!day) {
-      const msg = today < plan.days[0].date ? `The day plan starts on ${esc(plan.days[0].label)}.`
-        : `The day plan ended on ${esc(plan.days[plan.days.length - 1].label)}. Nothing is scheduled for today.`;
-      box.innerHTML = `<h2>Today</h2><p class="foot">${msg} <a href="plan.html">Open the day plan</a>.</p>`; return;
+      const first = plan.days[0], last = plan.days[plan.days.length - 1];
+      let msg = today < first.date ? `The day plan starts on ${esc(first.label)}.` : `The day plan ended on ${esc(last.label)}. Nothing is planned for today.`;
+      const x = nextTest(today), c = x && SITE.courses.find((y) => y.c === x.course);
+      if (x) msg += ` Next test: <b>${esc(x.course)} ${esc(x.what)}</b>, ${esc(testText(x))}, ${when(diff(x.date, today))}.`
+        + (c ? ` Its lessons, notes and drills are on the <a href='${esc(encodeURI(c.href))}'>${esc(x.course)} course map</a>.` : "");
+      box.innerHTML = `<h2>Today</h2><p class="foot">${msg}</p><p class="foot"><a href="plan.html">Open the day plan</a></p>`;
+      return;
     }
     const missed = plan.days.filter((d) => d.date < today).reduce((m, d) => m + d.items.filter((i) => !i.extra && !st[i.k]).length, 0);
-    const rows = day.items.map((i) => `<li class="${i.extra ? "extra" : ""}${st[i.k] ? " done" : ""}"><label>`
+    const nextI = day.items.findIndex((i) => !st[i.k]);
+    const rows = day.items.map((i, n) => `<li class="${i.extra ? "extra" : ""}${st[i.k] ? " done" : ""}${n === nextI ? " next" : ""}"${n === nextI ? ' aria-current="step"' : ""}><label>`
       + `<input type="checkbox" data-k="${esc(i.k)}"${st[i.k] ? " checked" : ""}>`
       + `<span class="tag">${esc(i.tag)}</span><span class="body">${i.html}${st[i.k] && autoK[i.k] ? '<span class="auto-mark" title="Ticked by itself from your quiz or reading">auto</span>' : ""}</span></label></li>`).join("");
     const back = missed ? `${missed} core item${missed > 1 ? "s" : ""} from earlier days not ticked. ` : (day.date > plan.days[0].date ? "Every core item from earlier days is ticked. " : "");
     box.innerHTML = `<h2>Today <span class="when">${esc(day.label)} · about ${day.mins} min + extra</span></h2><ul class="tasks">${rows}</ul>`
-      + `<p class="foot">${back}<a href="plan.html#today">Open the day plan</a><br>A lesson task ticks itself when you finish its quiz. RECALL ticks when you redo the quiz on or after its day.</p>`;
+      + `<p class="foot">${back}<a href="plan.html#today">Open the day plan</a></p>`
+      + `<p class="foot">The shaded item is the next one. A lesson task ticks itself when you finish its quiz; RECALL ticks when you redo the quiz on or after its day.</p>`;
     $$(".tasks input", box).forEach((b) => b.addEventListener("change", () => {
       const s = readPlan(); s[b.dataset.k] = b.checked; writePlan(s); render();
       const again = $(`.tasks input[data-k="${b.dataset.k}"]`); if (again) again.focus();
     }));
+  }
+
+  function renderCourses(today, pages) {
+    const list = $("#clist");
+    const rows = $$(".course", list).map((li) => {
+      const c = SITE.courses.find((y) => y.c === li.dataset.c);
+      const s = courseState(c, pages);
+      $(".meter .d", li).style.width = s.n ? `${(s.done / s.n) * 100}%` : "0";
+      $(".meter .o", li).style.width = s.n ? `${(s.opened / s.n) * 100}%` : "0";
+      $(".tally", li).textContent = `${s.done} of ${s.n} lessons done` + (s.opened ? ` · ${s.opened} opened` : "") + (c.off.length ? ` · ${c.off.length} not on the end-sem` : "");
+      const x = nextTest(today, c.c), t = $(".test", li);
+      if (t) {
+        t.hidden = !x;
+        if (x) { const k = diff(x.date, today); t.classList.toggle("soon", k <= 3); t.innerHTML = `${esc(x.what)} · ${esc(testText(x))}<b>${when(k)}</b>`; }
+      }
+      const last = Object.entries(pages).filter(([p, v]) => v.last && p !== c.href && (p.startsWith(c.c + "/") || p.startsWith("notes/" + c.c + "/")))
+        .sort((a, b) => b[1].last - a[1].last)[0];
+      const cont = $(".cont", li);
+      cont.hidden = !last;
+      if (last) cont.innerHTML = `Last opened: <a href='${esc(encodeURI(last[0]))}'>${esc(title(last[0]))}</a> · ${ago(last[1].last)}`;
+      return { li, date: x ? x.date : "9999-12-31", later: c.inplan ? 0 : 1 };
+    });
+    // The next test first; courses with no test ahead go last. Move rows only when the order changes,
+    // so a focused link keeps its focus.
+    const want = rows.slice().sort((a, b) => a.date.localeCompare(b.date) || a.later - b.later).map((r) => r.li);
+    if (want.some((li, i) => list.children[i] !== li)) want.forEach((li) => list.appendChild(li));
+  }
+
+  function renderRecord(today, st, days, pages) {
+    const week = Array.from({ length: 7 }, (_, i) => shift(today, -i));
+    const secs = week.reduce((s, d) => s + ((days[d] && days[d].secs) || 0), 0);
+    const tracked = Object.keys(days).sort();
+    $("#k-time .big").textContent = tracked.length ? dur(secs) : "–";
+    $("#k-time .sub").textContent = tracked.length
+      ? `today ${dur((days[today] && days[today].secs) || 0)} · counted since ${fmt(tracked[0], { day: "numeric", month: "short" })}`
+      : "Counts the time you spend on lesson and note pages, from your next visit.";
+    let streak = 0;
+    if (plan) {
+      const core = plan.days.flatMap((D) => D.items.filter((i) => !i.extra).map((i) => ({ i, date: D.date })));
+      const due = core.filter((x) => x.date <= today), dueDone = due.filter((x) => st[x.i.k]).length;
+      const kp = $("#k-plan");
+      $(".big", kp).innerHTML = `${dueDone}<small>/ ${due.length}</small>`;
+      $(".bar i", kp).style.width = due.length ? `${(dueDone / due.length) * 100}%` : "0";
+      $(".sub", kp).textContent = due.length ? `core items due by today · ${core.filter((x) => st[x.i.k]).length} of ${core.length} in the whole plan` : `The plan starts ${fmt(plan.days[0].date)}.`;
+      const full = (D) => D.items.filter((i) => !i.extra).every((i) => st[i.k]);
+      const byDate = Object.fromEntries(plan.days.map((D) => [D.date, D]));
+      let d = byDate[today] && full(byDate[today]) ? today : shift(today, -1);
+      while (byDate[d] && full(byDate[d])) { streak++; d = shift(d, -1); }
+      $("#k-streak .big").innerHTML = `${streak}<small>${streak === 1 ? "day" : "days"}</small>`;
+      $("#k-streak .sub").textContent = "in a row with every core item ticked";
+    }
+    $("#rec-sum").textContent = (tracked.length ? `${dur(secs)} in 7 days` : "No study time counted yet")
+      + (plan ? ` · ${streak} ${streak === 1 ? "day" : "days"} in a row on plan` : "") + " · chart, recent pages, save a copy";
+    renderChart(today, days, tracked[0]);
+    const rec = Object.entries(pages).filter(([, v]) => v.last).sort((a, b) => b[1].last - a[1].last).slice(0, 7);
+    $("#recent").innerHTML = rec.length ? rec.map(([p, v]) => `<li><a href='${esc(encodeURI(p))}'>${esc(title(p))}</a><span>${ago(v.last)}</span></li>`).join("")
+      : `<li class="empty">Nothing yet. Open a lesson and it shows here.</li>`;
   }
 
   function renderChart(today, days, first) {
@@ -534,9 +579,16 @@ footer { color:var(--muted); font-size:.85rem; margin-top:1rem; }
     });
   }
 
-  // Save and load a copy. Loading merges: nothing already here is lost, a re-loaded copy adds nothing twice.
+  // The study record stays folded or open as you left it (this browser only).
+  const record = $("#record");
+  try { record.open = localStorage.getItem("teach-home-record") === "open"; } catch (e) {}
+  record.addEventListener("toggle", () => { try { localStorage.setItem("teach-home-record", record.open ? "open" : "closed"); } catch (e) {} });
+
+  // Save and load a copy: the tracker, the day-plan ticks and every course map's ticks. Loading merges:
+  // nothing already here is lost or changed, and a re-loaded copy adds nothing twice.
   $("#save").addEventListener("click", () => {
-    const out = { kind: "teach-progress", saved: new Date().toISOString(), track: T.read(), plan: plan ? { key: plan.key, state: readPlan() } : null };
+    const out = { kind: "teach-progress", saved: new Date().toISOString(), track: T.read(), plan: plan ? { key: plan.key, state: readPlan() } : null,
+      maps: Object.fromEntries(mapKeys.map((k) => [k, readJSON(k)])) };
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" })),
       download: `teach-progress-${todayISO()}.json` });
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -566,39 +618,31 @@ footer { color:var(--muted); font-size:.85rem; margin-top:1rem; }
       const s = readPlan(); for (const [k, v] of Object.entries(x.plan.state || {})) if (!(k in s)) { s[k] = v; added++; }
       writePlan(s);
     }
+    for (const [key, inSt] of Object.entries(x.maps || {})) {
+      if (!mapKeys.includes(key)) continue;
+      const s = readJSON(key); for (const [k, v] of Object.entries(inSt || {})) if (!(k in s)) { s[k] = v; added++; }
+      writeJSON(key, s);
+    }
     $("#msg").textContent = T.write(cur) ? `Copy loaded and merged (${Object.keys(inc.pages || {}).length} pages, ${added} new ticks).` : "This browser would not save the copy. Nothing changed.";
     render();
   });
 
   render();
   // Another tab finished a quiz or ticked an item: update at once.
-  addEventListener("storage", (e) => { if (!e.key || e.key === T.key || (plan && e.key === plan.key)) render(); });
+  addEventListener("storage", (e) => { if (!e.key || e.key === T.key || (plan && e.key === plan.key) || mapKeys.includes(e.key)) render(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") render(); });
 })();
 </script>
 </body>
 </html>
 '''
-page = (PAGE.replace('__FONTS__', fonts).replace('__SEM__', SEM).replace('__TOTAL__', str(total)).replace('__NAV__', nav)
-        .replace('__BLOCKS__', ''.join(blocks)).replace('__TODAY__', today).replace('__TRACK__', track_js(None))
-        .replace('__PLAN__', plan_json))
+page = (PAGE.replace('__FONTS__', fonts).replace('__SEM__', SEM).replace('__NEXT__', next_line)
+        .replace('__COURSES__', ''.join(course_li(c) for c in order)).replace('__TODAY__', today)
+        .replace('__TRACK__', track_js(None)).replace('__SITE__', jsdata(SITE)).replace('__PLAN__', plan_json))
 open('index.html', 'w', encoding='utf8').write(page)
 
-# 4. report links that do not resolve (course PDFs are expected to be missing)
-bad = {}
-for f in glob.glob('**/*.html', recursive=True):
-    for m in re.findall(r'(?:href|src)="([^"#]+)"', open(f, encoding='utf8').read()):
-        if re.match(r'(data:|https?:|mailto:)', m): continue
-        p = os.path.normpath(os.path.join(os.path.dirname(f), urllib.parse.unquote(m.replace('&amp;', '&'))))
-        if not os.path.exists(p):
-            bad.setdefault(os.path.splitext(p)[1] or 'other', []).append((f, m))
-print('pages:', total, '| broken links by type:', {k: len(v) for k, v in bad.items()} or 'none')
-for k, v in bad.items():
-    if k not in ('.pdf', '.docx', '.pptx', '.ppt', '.doc', '.xlsx'):
-        for f, m in v[:15]: print('  UNEXPECTED', f, '->', m)
 
-
-# 5. dark theme: injected into every published page that is light (the source files stay untouched)
+# 6. dark theme: injected into every published page that is light (the source files stay untouched)
 THEME_CSS = """
 html[data-theme="dark"]{color-scheme:dark;--bg:#16120e;--surface:#211c16;--surface-2:#1a1611;--ink:#eadfc6;--muted:#b1a58d;
 --accent:#ff6a55;--accent-ink:#16120e;--accent-soft:#4a2b23;--term:#0a0907;--term-ink:#eadfc6;--sh:5px 5px 0 #000;--sh-sm:3px 3px 0 #000}
@@ -622,15 +666,11 @@ def theme_js(mode):
             "b.onclick=function(){var dk=d.getAttribute('data-theme')==='dark';if(dk)d.removeAttribute('data-theme');else d.setAttribute('data-theme','dark');"
             "try{localStorage.setItem(K,dk?'light':'dark')}catch(e){}lab()};lab();document.body.appendChild(b)})})();")
 MARK = re.compile(r'<!--teach-theme-->.*?<!--/teach-theme-->', re.S)
-
-def lum(hexs):
-    h = hexs.lstrip('#')
-    if len(h) == 3: h = ''.join(ch * 2 for ch in h)
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+ANY_MARK = re.compile(r'<!--teach-(\w+)-->.*?<!--/teach-\1-->', re.S)
 
 def classify(src):
     """tokens = pages on the shared cream token set; skip = anything else (own theme, own dark look, other palette)."""
+    src = ANY_MARK.sub('', src)   # judge the page itself, not what this script added to it
     if re.search(r'data-theme|prefers-color-scheme|color-scheme:\s*dark', src):
         return 'skip'
     if re.search(r'--bg:\s*#f8efd9', src, re.I) or 'assets/lesson.css' in src:
@@ -652,7 +692,7 @@ for f in glob.glob('**/*.html', recursive=True):
 print('dark mode:', counts)
 
 
-# 6. site navigation: a bar at the top and the bottom of every published page except the landing
+# 7. site navigation: a bar at the top and the bottom of every published page except the landing
 # page. "Back" returns to the previous page when you came from inside the site, and otherwise to
 # the page one level up, so it never leaves the site. The bar is a plain block in the flow (not
 # fixed, not a <nav>): 13 pages style `nav` as sticky and many have sticky top bars of their own.
@@ -668,20 +708,23 @@ NAV_JS = ("document.addEventListener('click',function(e){var a=e.target.closest&
           "var r=document.referrer;try{if(r&&new URL(r).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(x){}});")
 NAV = re.compile(r'<!--teach-nav-->.*?<!--/teach-nav-->', re.S)
 
-def nav_links(f):
+def nav_links(f, where):
     parts = f.split('/')
     up = '../' * (len(parts) - 1)
     home, plan = up + 'index.html', up + 'plan.html'
     if f == 'plan.html':
         return [('&larr; Back', home, True), ('All courses', home, False)]
     if len(parts) == 2 and parts[1] == 'index.html':          # a course map
-        return [('&larr; Back', home, True), ('All courses', home, False), ('Day plan', plan, False)]
+        out = [('&larr; Back', home, True), ('All courses', home, False), ('Day plan', plan, False)]
+        if where == 'top' and COURSE.get(parts[0], {}).get('rows'):
+            out.append(('Notes and drills', '#teach-notes', False))
+        return out
     c = parts[1] if parts[0] == 'notes' else parts[0]
     cmap = up + f'{c}/index.html'
     return [('&larr; Back', cmap, True), (f'{esc(c)} course map', cmap, False), ('All courses', home, False)]
 
 def nav_bar(f, where):
-    links = ''.join(f'<a href="{href(u)}"' + (' data-teach-back' if back else '') + f'>{t}</a>' for t, u, back in nav_links(f))
+    links = ''.join(f'<a href="{href(u)}"' + (' data-teach-back' if back else '') + f'>{t}</a>' for t, u, back in nav_links(f, where))
     return f'<!--teach-nav--><div class="teach-nav" role="navigation" aria-label="Site, {where}">{links}</div><!--/teach-nav-->'
 
 FIRST_BODY = re.compile(r'<style\b.*?</style>|<script\b.*?</script>|<!--.*?-->|<!doctype[^>]*>|<html[^>]*>|<head[^e>][^>]*>|<head>|'
@@ -719,3 +762,148 @@ for f in glob.glob('**/*.html', recursive=True):
     if out != cur:
         write_keep(f, out)
 print('nav bars:', nav_count, 'pages | skipped (no body/head tag):', nav_skipped or 'none')
+
+
+# 8. Course maps: the one page per course. Each published map gets
+#    - the end-sem scope in words (plan.py SCOPE), above its lesson list;
+#    - a status beside each lesson (quiz score, opened, not on the end-sem), from the tracker;
+#    - its boxes ticked from finished quizzes (teachTrack.syncMap, before the map's own script runs);
+#    - "Notes and drills": revision sheets first, then one row per reading in week order, and the
+#      notes that are not on the end-sem folded away (plan.py END_SEM_OFF_NOTES).
+# The source maps stay untouched; this runs on the mirrored copies at every publish.
+MAP_MARK = re.compile(r'<!--teach-map-->.*?<!--/teach-map-->', re.S)
+MAP_CSS = """
+.tt-scope{margin:18px 0;padding:12px 16px;border-left:5px solid var(--accent);background:var(--accent-soft);font-size:15px;line-height:1.55}
+.tt-scope strong{display:block;font:800 12px/1.6 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.tt-st{font:600 12px/1.4 var(--body);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.what .tt-st{margin-left:8px}
+.tt-st.done{color:var(--ink)}
+.tt-st.done::before,.tt-st.opened::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.tt-st.done::before{background:var(--ink)}
+.tt-st.opened::before{background:var(--accent)}
+li.tt-offrow .what>a{color:var(--muted)}
+.tt-notes>h3{margin:26px 0 6px}
+.tt-intro{color:var(--muted);margin:0 0 4px}
+.tt-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(3.2rem,auto) minmax(0,1fr) auto;column-gap:12px}
+.tt-list li{grid-column:1/-1;display:grid;grid-template-columns:66px minmax(0,1fr) auto;grid-template-columns:subgrid;row-gap:2px;align-items:baseline;padding:6px 0}
+.tt-wk{white-space:nowrap}
+.tt-list li.tt-gap{margin-top:12px}
+.tt-wk{font:700 12px/1.5 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tt-main{overflow-wrap:anywhere}
+.tt-main>a{font-weight:600}
+.tt-kind{font:600 12px/1.5 var(--mono);color:var(--muted);margin-left:8px;white-space:nowrap}
+.tt-off{margin-top:24px;border-top:2px solid var(--ink);padding-top:4px}
+.tt-off>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+.tt-off .tt-n{font:600 13px var(--mono);color:var(--muted)}
+@media (max-width:520px){.tt-list{grid-template-columns:minmax(2.6rem,auto) minmax(0,1fr)}.tt-list li{grid-template-columns:54px minmax(0,1fr);grid-template-columns:subgrid}.tt-list li>.tt-st{grid-column:2}}
+"""
+MAP_JS = r"""(function(){"use strict";
+var T=window.teachTrack,D=__DATA__;if(!T)return;
+function day(d){return new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+function dur(s){var m=Math.round(s/60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
+function lesson(pg,off){var q=(pg&&pg.quiz)||[];
+  if(q.length){var b=q.reduce(function(x,a){return a.r/a.n>x.r/x.n?a:x},q[0]);
+    return["done","Quiz "+b.r+"/"+b.n+(q.length>1?" · "+q.length+"x":"")+" · "+day(q[q.length-1].d)]}
+  if(pg&&pg.visits)return["opened","Opened · "+dur(pg.secs||0)];
+  return off?["","Not on the end-sem"]:["",""]}
+function render(){
+  var pages=T.read().pages||{},st=T.syncMap(D.map);
+  [].forEach.call(document.querySelectorAll('main li a[href^="lessons/"]'),function(a){
+    var li=a.closest("li");if(!li||li.closest(".tt-notes"))return;
+    var p=D.c+"/"+decodeURIComponent(a.getAttribute("href").split("#")[0]),off=D.off.indexOf(p)>=0,r=lesson(pages[p],off);
+    var s=li.querySelector(".tt-st");if(!s){s=document.createElement("span");a.insertAdjacentElement("afterend",s)}
+    s.className="tt-st "+r[0];s.textContent=r[1];li.classList.toggle("tt-offrow",off);
+    var b=li.querySelector('input[type="checkbox"][data-k]');
+    if(b&&st[b.dataset.k]===true&&!b.checked){b.checked=true;b.dispatchEvent(new Event("change"))}});
+  [].forEach.call(document.querySelectorAll(".tt-notes li[data-p]"),function(li){
+    var v=0,secs=0;li.getAttribute("data-p").split("|").forEach(function(p){var g=pages[p];if(g){v+=g.visits||0;secs+=g.secs||0}});
+    var s=li.querySelector(".tt-st");s.className="tt-st"+(v?" opened":"");s.textContent=v?"Opened · "+dur(secs):""})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
+addEventListener("storage",function(e){if(!e.key||e.key===T.key)render()});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")render()});
+})();"""
+
+def note_li(c, r, gap):
+    kind, first = r['pages'][0]
+    main = f'<a href="{href("../" + first)}">{esc(r["label"])}</a>'
+    if len(r['pages']) > 1:
+        alt = ' · '.join(f'<a href="{href("../" + f)}">{esc(k)}</a>' for k, f in r['pages'][1:])
+        main += f'<span class="tt-kind">{esc(kind)} · {alt}</span>'
+    else:
+        main += f'<span class="tt-kind">{esc(kind)}</span>'
+    cls = ' class="tt-gap"' if gap else ''
+    return (f'<li{cls} data-p="{esc("|".join(f for _, f in r["pages"]))}">'
+            f'<span class="tt-wk">{esc(r["tag"])}</span><span class="tt-main">{main}</span><span class="tt-st"></span></li>')
+
+def note_list(c, rows, weekly):
+    # a gap between weeks groups a week's rows; it is left out when no week has two rows (DOM207's decks)
+    tags = [r['tag'] for r in rows]
+    weekly = weekly and len(set(tags)) < len(tags)
+    out, prev = [], None
+    for r in rows:
+        out.append(note_li(c, r, weekly and prev is not None and r['tag'] != prev))
+        prev = r['tag']
+    return '<ul class="tt-list">' + ''.join(out) + '</ul>'
+
+def notes_section(c):
+    rows = COURSE[c]['rows']
+    if not rows:
+        return ''
+    on = [r for r in rows if not r['off']]
+    rev, weekly, off = [r for r in on if r['revision']], [r for r in on if not r['revision']], [r for r in rows if r['off']]
+    pages = sum(len(r['pages']) for r in rows)
+    shared = ' A reading with both a drill and notes has one row.' if any(len(r['pages']) > 1 for r in rows) else ''
+    out = (f'<section class="tt-notes" id="teach-notes" aria-labelledby="tt-notes-h"><h2 id="tt-notes-h">Notes and drills</h2>'
+           f'<p class="tt-intro">{pages} study pages beside the lessons. A drill teaches in short rounds, each with a quiz; '
+           f'notes and sheets are for reading.{shared}</p>')
+    if rev:
+        out += '<h3>Revision sheets</h3>' + note_list(c, rev, False)
+    if weekly:
+        out += '<h3>By week</h3>' + note_list(c, weekly, True)
+    if off:
+        out += (f'<details class="tt-off"><summary>Not on the end-sem <span class="tt-n">{len(off)}</span></summary>'
+                + note_list(c, off, True) + '</details>')
+    return out + '</section>'
+
+map_report = []
+for c in courses:
+    f = f'{c}/index.html'
+    cur = open(f, encoding='utf8').read()
+    src = MAP_MARK.sub('', cur)
+    if '</main>' not in src or '</head>' not in src:
+        map_report.append(f'{c}: skipped (no <main> or <head>)')
+        continue
+    d = COURSE[c]
+    data = {'c': c, 'map': d['map'], 'off': sorted(x for x, _ in d['lessons'] if x in OFF)}
+    # the boxes are ticked before the map's own script reads them; the tracker is in the nav block above
+    src = src.replace('</head>', '<!--teach-map--><script>try{teachTrack.syncMap(' + jsdata(d['map']) + ')}catch(e){}</script><!--/teach-map--></head>', 1)
+    if c in SCOPE:
+        i = src.find('<h2', src.find('<main'))
+        if i > 0:
+            src = src[:i] + f'<!--teach-map--><div class="tt-scope"><strong>End-sem scope</strong>{esc(SCOPE[c])}</div><!--/teach-map-->' + src[i:]
+    block = (f'<!--teach-map--><style>{MAP_CSS}</style>{notes_section(c)}'
+             f'<script>{MAP_JS.replace("__DATA__", jsdata(data))}</script><!--/teach-map-->')
+    end = src.find('</main>')
+    ask = src.rfind('<div class="ask">', 0, end)
+    at = ask if ask > 0 else end
+    src = src[:at] + block + src[at:]
+    if src != cur:
+        write_keep(f, src)
+    rows = d['rows']
+    map_report.append(f'{c} {len(rows)} rows ({sum(r["off"] for r in rows)} folded)')
+print('course maps:', ' | '.join(map_report))
+
+
+# 9. report links that do not resolve (course PDFs are expected to be missing). Last, so it also
+# checks the bars and the notes lists added above.
+bad = {}
+for f in glob.glob('**/*.html', recursive=True):
+    for m in re.findall(r'(?:href|src)="([^"#]+)"', open(f, encoding='utf8').read()):
+        if re.match(r'(data:|https?:|mailto:)', m): continue
+        p = os.path.normpath(os.path.join(os.path.dirname(f), urllib.parse.unquote(m.replace('&amp;', '&'))))
+        if not os.path.exists(p):
+            bad.setdefault(os.path.splitext(p)[1] or 'other', []).append((f, m))
+print('pages:', total, '| broken links by type:', {k: len(v) for k, v in bad.items()} or 'none')
+for k, v in bad.items():
+    if k not in ('.pdf', '.docx', '.pptx', '.ppt', '.doc', '.xlsx'):
+        for f, m in v[:15]: print('  UNEXPECTED', f, '->', m)
