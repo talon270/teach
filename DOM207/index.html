@@ -424,7 +424,15 @@ function auto(plan){
     if(it.auto&&!(it.k in st)&&ok(it.auto,D.date)){st[it.k]=true;done[it.k]=1;changed=true}})});
   if(changed){try{localStorage.setItem(plan.key,JSON.stringify(st))}catch(e){}T.auto=done;wr(T)}
   return done}
-window.teachTrack={key:K,read:rd,write:wr,day:day,auto:auto};
+function syncMap(m){
+  if(!m||!m.key||!m.items)return{};
+  var pages=rd().pages||{},st={},ch=false,k;
+  try{st=JSON.parse(localStorage.getItem(m.key)||"{}")}catch(e){}
+  if(!st||typeof st!=="object")st={};
+  for(k in m.items)if(!(k in st)&&quizDays(pages,m.items[k]).length){st[k]=true;ch=true}
+  if(ch){try{localStorage.setItem(m.key,JSON.stringify(st))}catch(e){}}
+  return st}
+window.teachTrack={key:K,read:rd,write:wr,day:day,auto:auto,syncMap:syncMap};
 if(!P)return;
 upd(function(s,pg){var n=Date.now();pg.visits++;pg.first=pg.first||n;pg.last=n});
 var seen=Date.now(),last=Date.now();
@@ -442,15 +450,15 @@ document.addEventListener("click",function(e){
     finished=true;
     var wrong=qs.filter(function(q){return q.querySelector(".opt.wrong")}).length;
     upd(function(s,pg){pg.quiz=(pg.quiz||[]).concat([{t:Date.now(),d:day(),r:qs.length-wrong,n:qs.length}]).slice(-20)})},0)});
-})();</script><!--/teach-nav--></head>
-<body><!--teach-nav--><div class="teach-nav" role="navigation" aria-label="Site, top"><a href="../index.html" data-teach-back>&larr; Back</a><a href="../index.html">All courses</a><a href="../plan.html">Day plan</a></div><!--/teach-nav-->
+})();</script><!--/teach-nav--><!--teach-map--><script>try{teachTrack.syncMap({"key": "dom207-order-16nov", "items": {"N1": "DOM207/lessons/0001-r-from-zero.html", "N3": "DOM207/lessons/0003-python-from-zero.html", "N11": "DOM207/lessons/0011-regression-basics.html", "N12": "DOM207/lessons/0012-reading-regression-output.html", "N13": "DOM207/lessons/0013-regression-diagnostics.html", "N14": "DOM207/lessons/0014-logistic-regression.html", "N16": "DOM207/lessons/0016-clustering.html", "N17": "DOM207/lessons/0017-time-series.html", "N21": "DOM207/lessons/0021-neural-networks.html", "N23": "DOM207/lessons/0023-nn-bias-and-loss.html", "N24": "DOM207/lessons/0024-keras-first-network.html", "N25": "DOM207/lessons/0025-lstm-in-keras.html", "N26": "DOM207/lessons/0026-llm-concepts.html", "N27": "DOM207/lessons/0027-function-recall.html", "N28": "DOM207/lessons/0028-concept-drill.html", "N29": "DOM207/lessons/0029-at-drill.html", "N30": "DOM207/lessons/0030-monday-at-drill.html", "N31": "DOM207/lessons/0031-theory-zero-to-nn.html", "N2": "DOM207/lessons/0002-r-data-frames.html", "N4": "DOM207/lessons/0004-python-data-tools.html", "N8": "DOM207/lessons/0008-hypothesis-testing.html", "N5": "DOM207/lessons/0005-functions-and-classes.html", "N15": "DOM207/lessons/0015-knn-and-distance.html", "N20": "DOM207/lessons/0020-svm.html", "N22": "DOM207/lessons/0022-mixed-practice.html", "N6": "DOM207/lessons/0006-describing-data.html", "N7": "DOM207/lessons/0007-probability.html", "N9": "DOM207/lessons/0009-t-tests.html", "N10": "DOM207/lessons/0010-anova.html", "N18": "DOM207/lessons/0018-text-as-numbers.html", "N19": "DOM207/lessons/0019-text-preprocessing.html"}})}catch(e){}</script><!--/teach-map--></head>
+<body><!--teach-nav--><div class="teach-nav" role="navigation" aria-label="Site, top"><a href="../index.html" data-teach-back>&larr; Back</a><a href="../index.html">All courses</a><a href="../plan.html">Day plan</a><a href="#teach-notes">Notes and drills</a></div><!--/teach-nav-->
 <main>
 <div class="eyebrow"><span class="chip dark">DOM207</span><span class="chip">End-term · Tue 1 Dec 2026</span><span class="chip">37% of grade</span></div>
 <h1>Course <span class="hero-word">map</span></h1>
-<p class="lede">28 lessons that assume you know nothing. Lessons 1–22 follow the slides in order. Lessons 23–28 and the table below are built around the professor's study guide for the end-term.</p>
+<p class="lede">31 lessons that assume you know nothing. Lessons 1–22 follow the slides in order. Lessons 23–28 and the table below are built around the professor's study guide for the end-term; lessons 29–31 were built for the two ATs.</p>
 <div class="tip"><strong>Start: Mon 16 Nov, lesson 1.</strong> One 25-minute block of DOM207 a day until the end-term on Tue 1 Dec. All dates are in the <a href="../plan.html">shared day plan</a>; this page gives the order.</div>
 
-<div class="score-bar"><span>Done</span><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="28" aria-label="Lessons done"><i id="fill"></i></div><span class="count" id="count">0 / 28</span></div>
+<div class="score-bar"><span>Done</span><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="31" aria-label="Lessons done"><i id="fill"></i></div><span class="count" id="count">0 / 31</span></div>
 
 <h2>The professor's study guide</h2>
 <p>He flagged these topics. Do them first, in this order, if time is short. "Slides are the textbook; class discussions are very important; level: like the STs and ATs but more involved."</p>
@@ -499,6 +507,7 @@ document.addEventListener("click",function(e){
   <li><label><input type="checkbox" data-k="N28"><span class="day">Core</span><span class="what"><a href="lessons/0028-concept-drill.html">28 · Concept Drill</a></span></label></li>
 <li><label><input type="checkbox" data-k="N29"><span class="day">AT</span><span class="what"><a href="lessons/0029-at-drill.html">29 · AT Drill (Fri 20 Nov, 13:00)</a></span></label></li>
 <li><label><input type="checkbox" data-k="N30"><span class="day">AT</span><span class="what"><a href="lessons/0030-monday-at-drill.html">30 · Monday AT Drill (Mon 23 Nov)</a></span></label></li>
+<li><label><input type="checkbox" data-k="N31"><span class="day">AT</span><span class="what"><a href="lessons/0031-theory-zero-to-nn.html">31 · Zero to NN (theory for the Mon 23 Nov AT)</a></span></label></li>
 </ul></div>
 
 <h2>Extra block · on a day with 2 hours</h2>
@@ -532,7 +541,55 @@ document.addEventListener("click",function(e){
   <li><a href="reference/0001-study-guide.pdf">Full study guide (PDF)</a> · <a href="https://claude.ai/artifact/34TSaxf7Gt453wEfn6ng7n">live version</a>: unit notes, glossary, practice questions.</li>
 </ul>
 
-<div class="ask"><strong>Your teacher is in the chat.</strong> Ask anything, any time. Report each lesson's score so the next one fits you.</div>
+<!--teach-map--><style>
+.tt-scope{margin:18px 0;padding:12px 16px;border-left:5px solid var(--accent);background:var(--accent-soft);font-size:15px;line-height:1.55}
+.tt-scope strong{display:block;font:800 12px/1.6 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.tt-st{font:600 12px/1.4 var(--body);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.what .tt-st{margin-left:8px}
+.tt-st.done{color:var(--ink)}
+.tt-st.done::before,.tt-st.opened::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.tt-st.done::before{background:var(--ink)}
+.tt-st.opened::before{background:var(--accent)}
+li.tt-offrow .what>a{color:var(--muted)}
+.tt-notes>h3{margin:26px 0 6px}
+.tt-intro{color:var(--muted);margin:0 0 4px}
+.tt-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(3.2rem,auto) minmax(0,1fr) auto;column-gap:12px}
+.tt-list li{grid-column:1/-1;display:grid;grid-template-columns:66px minmax(0,1fr) auto;grid-template-columns:subgrid;row-gap:2px;align-items:baseline;padding:6px 0}
+.tt-wk{white-space:nowrap}
+.tt-list li.tt-gap{margin-top:12px}
+.tt-wk{font:700 12px/1.5 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tt-main{overflow-wrap:anywhere}
+.tt-main>a{font-weight:600}
+.tt-kind{font:600 12px/1.5 var(--mono);color:var(--muted);margin-left:8px;white-space:nowrap}
+.tt-off{margin-top:24px;border-top:2px solid var(--ink);padding-top:4px}
+.tt-off>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+.tt-off .tt-n{font:600 13px var(--mono);color:var(--muted)}
+@media (max-width:520px){.tt-list{grid-template-columns:minmax(2.6rem,auto) minmax(0,1fr)}.tt-list li{grid-template-columns:54px minmax(0,1fr);grid-template-columns:subgrid}.tt-list li>.tt-st{grid-column:2}}
+</style><section class="tt-notes" id="teach-notes" aria-labelledby="tt-notes-h"><h2 id="tt-notes-h">Notes and drills</h2><p class="tt-intro">14 study pages beside the lessons. A drill teaches in short rounds, each with a quiz; notes and sheets are for reading.</p><h3>Revision sheets</h3><ul class="tt-list"><li data-p="notes/DOM207/DOM207 End-term exam guide drill.html"><span class="tt-wk"></span><span class="tt-main"><a href="../notes/DOM207/DOM207%20End-term%20exam%20guide%20drill.html">End-term exam guide</a><span class="tt-kind">drill</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/DOM207 End-term formula sheet.html"><span class="tt-wk"></span><span class="tt-main"><a href="../notes/DOM207/DOM207%20End-term%20formula%20sheet.html">End-term formula sheet</a><span class="tt-kind">sheet</span></span><span class="tt-st"></span></li></ul><h3>By week</h3><ul class="tt-list"><li data-p="notes/DOM207/B04 Ghosh - Course setup, DS intro, R and Python.html"><span class="tt-wk">B04</span><span class="tt-main"><a href="../notes/DOM207/B04%20Ghosh%20-%20Course%20setup%2C%20DS%20intro%2C%20R%20and%20Python.html">Ghosh — Course setup, DS intro, R and Python</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B05 Ghosh - DS fundamentals, lists in R and Python.html"><span class="tt-wk">B05</span><span class="tt-main"><a href="../notes/DOM207/B05%20Ghosh%20-%20DS%20fundamentals%2C%20lists%20in%20R%20and%20Python.html">Ghosh — DS fundamentals, lists in R and Python</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B06 Ghosh - Describing data, descriptive stats, reading data in R.html"><span class="tt-wk">B06</span><span class="tt-main"><a href="../notes/DOM207/B06%20Ghosh%20-%20Describing%20data%2C%20descriptive%20stats%2C%20reading%20data%20in%20R.html">Ghosh — Describing data, descriptive stats, reading data in R</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B07 Ghosh - Inferential statistics, hypothesis testing.html"><span class="tt-wk">B07</span><span class="tt-main"><a href="../notes/DOM207/B07%20Ghosh%20-%20Inferential%20statistics%2C%20hypothesis%20testing.html">Ghosh — Inferential statistics, hypothesis testing</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B08a Ghosh - The t-test, t-tests in R.html"><span class="tt-wk">B08a</span><span class="tt-main"><a href="../notes/DOM207/B08a%20Ghosh%20-%20The%20t-test%2C%20t-tests%20in%20R.html">Ghosh — The t-test, t-tests in R</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B08b Ghosh - t-tests in Python.html"><span class="tt-wk">B08b</span><span class="tt-main"><a href="../notes/DOM207/B08b%20Ghosh%20-%20t-tests%20in%20Python.html">Ghosh — t-tests in Python</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B09 Ghosh - ANOVA in Python, MLR theory 1.html"><span class="tt-wk">B09</span><span class="tt-main"><a href="../notes/DOM207/B09%20Ghosh%20-%20ANOVA%20in%20Python%2C%20MLR%20theory%201.html">Ghosh — ANOVA in Python, MLR theory 1</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B10 Ghosh - MLR theory 2 and 3.html"><span class="tt-wk">B10</span><span class="tt-main"><a href="../notes/DOM207/B10%20Ghosh%20-%20MLR%20theory%202%20and%203.html">Ghosh — MLR theory 2 and 3</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/B11 Ghosh - Functions and classes in R and Python.html"><span class="tt-wk">B11</span><span class="tt-main"><a href="../notes/DOM207/B11%20Ghosh%20-%20Functions%20and%20classes%20in%20R%20and%20Python.html">Ghosh — Functions and classes in R and Python</a><span class="tt-kind">drill</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/Py01-03 Ghosh - Python basics, reading data, language features.html"><span class="tt-wk">Py01–03</span><span class="tt-main"><a href="../notes/DOM207/Py01-03%20Ghosh%20-%20Python%20basics%2C%20reading%20data%2C%20language%20features.html">Ghosh — Python basics, reading data, language features</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/Py04-06 Ghosh - Strings, conditionals, loops.html"><span class="tt-wk">Py04–06</span><span class="tt-main"><a href="../notes/DOM207/Py04-06%20Ghosh%20-%20Strings%2C%20conditionals%2C%20loops.html">Ghosh — Strings, conditionals, loops</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li><li data-p="notes/DOM207/Py07-08 Ghosh - Lists, tuples, NumPy arrays, sequence operators.html"><span class="tt-wk">Py07–08</span><span class="tt-main"><a href="../notes/DOM207/Py07-08%20Ghosh%20-%20Lists%2C%20tuples%2C%20NumPy%20arrays%2C%20sequence%20operators.html">Ghosh — Lists, tuples, NumPy arrays, sequence operators</a><span class="tt-kind">notes</span></span><span class="tt-st"></span></li></ul></section><script>(function(){"use strict";
+var T=window.teachTrack,D={"c": "DOM207", "map": {"key": "dom207-order-16nov", "items": {"N1": "DOM207/lessons/0001-r-from-zero.html", "N3": "DOM207/lessons/0003-python-from-zero.html", "N11": "DOM207/lessons/0011-regression-basics.html", "N12": "DOM207/lessons/0012-reading-regression-output.html", "N13": "DOM207/lessons/0013-regression-diagnostics.html", "N14": "DOM207/lessons/0014-logistic-regression.html", "N16": "DOM207/lessons/0016-clustering.html", "N17": "DOM207/lessons/0017-time-series.html", "N21": "DOM207/lessons/0021-neural-networks.html", "N23": "DOM207/lessons/0023-nn-bias-and-loss.html", "N24": "DOM207/lessons/0024-keras-first-network.html", "N25": "DOM207/lessons/0025-lstm-in-keras.html", "N26": "DOM207/lessons/0026-llm-concepts.html", "N27": "DOM207/lessons/0027-function-recall.html", "N28": "DOM207/lessons/0028-concept-drill.html", "N29": "DOM207/lessons/0029-at-drill.html", "N30": "DOM207/lessons/0030-monday-at-drill.html", "N31": "DOM207/lessons/0031-theory-zero-to-nn.html", "N2": "DOM207/lessons/0002-r-data-frames.html", "N4": "DOM207/lessons/0004-python-data-tools.html", "N8": "DOM207/lessons/0008-hypothesis-testing.html", "N5": "DOM207/lessons/0005-functions-and-classes.html", "N15": "DOM207/lessons/0015-knn-and-distance.html", "N20": "DOM207/lessons/0020-svm.html", "N22": "DOM207/lessons/0022-mixed-practice.html", "N6": "DOM207/lessons/0006-describing-data.html", "N7": "DOM207/lessons/0007-probability.html", "N9": "DOM207/lessons/0009-t-tests.html", "N10": "DOM207/lessons/0010-anova.html", "N18": "DOM207/lessons/0018-text-as-numbers.html", "N19": "DOM207/lessons/0019-text-preprocessing.html"}}, "off": []};if(!T)return;
+function day(d){return new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+function dur(s){var m=Math.round(s/60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
+function lesson(pg,off){var q=(pg&&pg.quiz)||[];
+  if(q.length){var b=q.reduce(function(x,a){return a.r/a.n>x.r/x.n?a:x},q[0]);
+    return["done","Quiz "+b.r+"/"+b.n+(q.length>1?" · "+q.length+"x":"")+" · "+day(q[q.length-1].d)]}
+  if(pg&&pg.visits)return["opened","Opened · "+dur(pg.secs||0)];
+  return off?["","Not on the end-sem"]:["",""]}
+function render(){
+  var pages=T.read().pages||{},st=T.syncMap(D.map);
+  [].forEach.call(document.querySelectorAll('main li a[href^="lessons/"]'),function(a){
+    var li=a.closest("li");if(!li||li.closest(".tt-notes"))return;
+    var p=D.c+"/"+decodeURIComponent(a.getAttribute("href").split("#")[0]),off=D.off.indexOf(p)>=0,r=lesson(pages[p],off);
+    var s=li.querySelector(".tt-st");if(!s){s=document.createElement("span");a.insertAdjacentElement("afterend",s)}
+    s.className="tt-st "+r[0];s.textContent=r[1];li.classList.toggle("tt-offrow",off);
+    var b=li.querySelector('input[type="checkbox"][data-k]');
+    if(b&&st[b.dataset.k]===true&&!b.checked){b.checked=true;b.dispatchEvent(new Event("change"))}});
+  [].forEach.call(document.querySelectorAll(".tt-notes li[data-p]"),function(li){
+    var v=0,secs=0;li.getAttribute("data-p").split("|").forEach(function(p){var g=pages[p];if(g){v+=g.visits||0;secs+=g.secs||0}});
+    var s=li.querySelector(".tt-st");s.className="tt-st"+(v?" opened":"");s.textContent=v?"Opened · "+dur(secs):""})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
+addEventListener("storage",function(e){if(!e.key||e.key===T.key)render()});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")render()});
+})();</script><!--/teach-map--><div class="ask"><strong>Your teacher is in the chat.</strong> Ask anything, any time. Report each lesson's score so the next one fits you.</div>
 </main>
 <script>
 (function () {
@@ -552,8 +609,8 @@ document.addEventListener("click",function(e){
       b.closest("li").classList.toggle("done", b.checked);
       if (b.checked && lessonsIn[b.dataset.k]) n += lessonsIn[b.dataset.k];
     });
-    count.textContent = `${n} / 28`;
-    fill.style.width = `${(n / 28) * 100}%`;
+    count.textContent = `${n} / ${boxes.length}`;
+    fill.style.width = `${(n / boxes.length) * 100}%`;
     bar.setAttribute("aria-valuenow", String(n));
   };
   boxes.forEach((b) => b.addEventListener("change", () => {

@@ -967,7 +967,15 @@ function auto(plan){
     if(it.auto&&!(it.k in st)&&ok(it.auto,D.date)){st[it.k]=true;done[it.k]=1;changed=true}})});
   if(changed){try{localStorage.setItem(plan.key,JSON.stringify(st))}catch(e){}T.auto=done;wr(T)}
   return done}
-window.teachTrack={key:K,read:rd,write:wr,day:day,auto:auto};
+function syncMap(m){
+  if(!m||!m.key||!m.items)return{};
+  var pages=rd().pages||{},st={},ch=false,k;
+  try{st=JSON.parse(localStorage.getItem(m.key)||"{}")}catch(e){}
+  if(!st||typeof st!=="object")st={};
+  for(k in m.items)if(!(k in st)&&quizDays(pages,m.items[k]).length){st[k]=true;ch=true}
+  if(ch){try{localStorage.setItem(m.key,JSON.stringify(st))}catch(e){}}
+  return st}
+window.teachTrack={key:K,read:rd,write:wr,day:day,auto:auto,syncMap:syncMap};
 if(!P)return;
 upd(function(s,pg){var n=Date.now();pg.visits++;pg.first=pg.first||n;pg.last=n});
 var seen=Date.now(),last=Date.now();
