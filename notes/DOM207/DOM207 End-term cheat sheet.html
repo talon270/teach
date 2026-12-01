@@ -5,25 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DOM207 End-term cheat sheet</title>
 <style>
-/* Print sheet: two A4 sheets, both sides = four pages, three columns a page.
+/* Print sheet: two A4 sheets, both sides = four pages. Numbered topics, subtopics below them.
    Plain black on white, system fonts only (no network).
-   Markup: <m> = one formula (does not break inside); <m class="w"> may wrap;
-   <fr><n>numerator</n><d>denominator</d></fr> = a fraction. */
+   Markup: <m> = one formula (does not break inside); <fr><n>numerator</n><d>denominator</d></fr> = a fraction;
+   each <code> is one line of functions. */
 @page { size: A4; margin: 7mm; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: #000; font: 400 8.8pt/1.3 "DejaVu Serif Condensed", "DejaVu Serif", "Times New Roman", serif; }
-code { font-family: "DejaVu Sans Mono", "Courier New", monospace; font-size: 7.3pt; line-height: 1.32; overflow-wrap: anywhere; }
+body { margin: 0; background: #fff; color: #000; font: 400 10pt/1.32 "DejaVu Serif Condensed", "DejaVu Serif", "Times New Roman", serif; }
 .side { width: 210mm; height: 297mm; margin: 0 auto; padding: 7mm; overflow: hidden; break-after: page; page-break-after: always; display: flex; flex-direction: column; }
 .side:last-of-type { break-after: auto; page-break-after: auto; }
-.top { display: flex; justify-content: space-between; margin-bottom: 1.6mm; font-family: "DejaVu Sans Condensed", "DejaVu Sans", sans-serif; }
-.cols { column-count: 3; column-gap: 4mm; column-fill: auto; flex: 1; min-height: 0; }
-.box { margin: 0 0 1.8mm; }
-h2 { font: 700 8.8pt/1.2 "DejaVu Sans Condensed", "DejaVu Sans", sans-serif; margin: 0 0 .5mm; break-after: avoid; }
-p { margin: 0 0 .7mm; break-inside: avoid; }
-p.c { break-inside: auto; }
+.top { display: flex; justify-content: space-between; margin-bottom: 2mm; font-family: "DejaVu Sans Condensed", "DejaVu Sans", sans-serif; }
+.cols { column-count: 2; column-gap: 6mm; column-fill: auto; flex: 1; min-height: 0; }
+.box { margin: 0 0 2.6mm; }
+h2 { font: 700 11pt/1.2 "DejaVu Sans Condensed", "DejaVu Sans", sans-serif; margin: 0 0 .6mm; break-after: avoid; }
+h3 { font: 700 8.8pt/1.2 "DejaVu Sans Condensed", "DejaVu Sans", sans-serif; margin: 1.1mm 0 .3mm; break-after: avoid; }
+p { margin: 0 0 .6mm; break-inside: avoid; }
+code { display: block; font: 400 8.3pt/1.34 "DejaVu Sans Mono", "Courier New", monospace; padding-left: 1.4em; text-indent: -1.4em; overflow-wrap: anywhere; break-inside: avoid; }
 sub, sup { font-size: 70%; line-height: 0; }
-m { display: inline-block; white-space: nowrap; margin-right: .9em; }
-m.w { display: inline; white-space: normal; }
+m { display: inline-block; white-space: nowrap; margin-right: 1.1em; }
 fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .12em; line-height: 1.12; }
 fr > n, fr > d { display: block; padding: 0 .12em; }
 fr > n { border-bottom: .5pt solid #000; }
@@ -91,7 +90,7 @@ document.addEventListener("click",function(e){
 
 <div class="screen">
 <p>Print: A4, scale 100%, two-sided, two sheets (four pages). Write your name on each sheet by hand. This note does not print.</p>
-<p>Formulas, function names with arguments, short language structures and library names only. No key says what a function or symbol means. Arguments that take your own object are written <code>...</code>, as the instructor showed: <code>lm(y ~ x1 + x2 + x3, data = ...)</code>.</p>
+<p>Formulas, function names with arguments, short language structures and library names only. No key says what a function or symbol means. Arguments that take your own object are written <code style="display:inline">...</code>, as the instructor showed: <code style="display:inline">lm(y ~ x1 + x2 + x3, data = ...)</code>. ANOVA is left out: it is not in the end-term.</p>
 <p>AI-generated study aid for private revision only. Check every line against the slides before you print.</p>
 </div>
 
@@ -99,71 +98,95 @@ document.addEventListener("click",function(e){
 <section class="side">
 <div class="top"><span>DOM207 Sheet 1 Side 1</span><span>Name: ______________________ &nbsp; Roll no.: ____________</span></div>
 <div class="cols">
-
-<div class="box"><h2>Descriptive</h2>
-<p><m>x̄ = <fr><n>1</n><d>n</d></fr>Σ<sub>i=1</sub><sup>n</sup> x<sub>i</sub></m> <m>x̄<sub>w</sub> = <fr><n>Σ w<sub>i</sub>x<sub>i</sub></n><d>Σ w<sub>i</sub></d></fr></m> <m>x̄<sub>g</sub> = (Π<sub>i=1</sub><sup>n</sup> x<sub>i</sub>)<sup>1/n</sup></m> <m>x̄<sub>h</sub> = <fr><n>n</n><d>Σ 1/x<sub>i</sub></d></fr></m> <m>x̃ = x<sub>((n+1)/2)</sub></m></p>
-<p><m>s<sup>2</sup> = <fr><n>1</n><d>n − 1</d></fr>Σ(x<sub>i</sub> − x̄)<sup>2</sup></m> <m>s = √s<sup>2</sup></m> <m>σ<sup>2</sup> = <fr><n>1</n><d>N</d></fr>Σ(x<sub>i</sub> − μ)<sup>2</sup> = <fr><n>1</n><d>N</d></fr>Σx<sub>i</sub><sup>2</sup> − μ<sup>2</sup></m></p>
-<p><m>CV = s / x̄</m> <m>R = x<sub>max</sub> − x<sub>min</sub></m> <m>IQR = Q<sub>3</sub> − Q<sub>1</sub></m> <m>Q<sub>1</sub> − 1.5·IQR</m> <m>Q<sub>3</sub> + 1.5·IQR</m></p>
-<p><m>z = <fr><n>x − μ</n><d>σ</d></fr></m> <m>z = <fr><n>x − x̄</n><d>s</d></fr></m> <m>SE<sub>x̄</sub> = <fr><n>σ</n><d>√n</d></fr> ≈ <fr><n>s</n><d>√n</d></fr></m></p>
-<p><m>cov(x, y) = <fr><n>Σ(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ)</n><d>n − 1</d></fr></m> <m>r = <fr><n>cov(x, y)</n><d>s<sub>x</sub>s<sub>y</sub></d></fr></m></p>
-<p><m>r = <fr><n>Σ(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ)</n><d>√(Σ(x<sub>i</sub> − x̄)<sup>2</sup> · Σ(y<sub>i</sub> − ȳ)<sup>2</sup>)</d></fr></m> <m>−1 ≤ r ≤ 1</m></p>
-<p class="c"><code>mean(x, na.rm = TRUE) · median(x) · weighted.mean(x, w) · var(x) · sd(x) · min(x) · max(x) · range(x) · quantile(x, probs = c(0.25, 0.75)) · IQR(x) · scale(x) · summary(...) · str(...) · head(..., n = 6) · tail(...) · View(...) · table(x) · cor(x, y, method = "pearson") · cov(x, y) · cor.test(x, y)</code></p>
-<p class="c"><code>np.mean(x) · np.median(x) · np.std(x, ddof=1) · np.var(x, ddof=1) · np.percentile(x, 75) · np.corrcoef(x, y) · stats.trim_mean(x, 0.05) · stats.zscore(x) · stats.skew(x) · stats.kurtosis(x) · df.describe() · df.info() · df.corr() · .mean() · .median() · .mode() · .var() · .std() · .min() · .max() · .quantile(0.5) · .skew() · .kurt() · .value_counts()</code></p>
+<div class="box"><h2>1. R basics</h2>
+<h3>Data</h3>
+<code>c(1, 2, 3) · seq(1, 10, by = 2) · list(...) · lst[[i]]</code>
+<code>data.frame(...) · df$col · df[i, j] · nrow(...)</code>
+<code>as.numeric(...) · as.factor(...)</code>
+<h3>Control and functions</h3>
+<code>for (i in 1:n) { } · while (cond) { }</code>
+<code>if (a) { } else { } · ifelse(cond, a, b)</code>
+<code>f &lt;- function(x, y = 1) { return(x) }</code>
+<h3>Files and packages</h3>
+<code>read.csv(..., header = TRUE) · read_excel(..., sheet = 1)</code>
+<code>install.packages("...") · library(...)</code>
+<h3>Train and test</h3>
+<code>set.seed(123) · sample(nrow(...), 0.8 * nrow(...))</code>
+<code>df[s, ] · df[-s, ]</code>
 </div>
-
-<div class="box"><h2>Probability</h2>
-<p><m>P = <fr><n>n</n><d>N</d></fr></m> <m>P(A) + P(A<sup>c</sup>) = 1</m> <m>Σ p(x) = 1</m> <m>0 ≤ p(x) ≤ 1</m></p>
-<p><m>P(A ∪ B) = P(A) + P(B) − P(A ∩ B)</m> <m>P(A ∩ B) = P(A)·P(B)</m></p>
+<div class="box"><h2>2. Python basics</h2>
+<h3>Types and operators</h3>
+<code>int(x) · float(x) · str(x) · type(x)</code>
+<code>+ - * / // % ** · == != · and or not</code>
+<h3>Control and functions</h3>
+<code>if a: elif b: else: · for i in range(start, stop, step):</code>
+<code>while c: · break · continue</code>
+<code>def f(x, y=1): return x · lambda x: x * 2</code>
+<code>class C: · def __init__(self, x): self.x = x</code>
+<h3>Collections and strings</h3>
+<code>[1, 2] · (1, 2) · {"k": v} · {1, 2}</code>
+<code>[x for x in s if c] · s[start:stop:step]</code>
+<code>s.upper() · s.replace(old, new) · s.split()</code>
+<code>open(..., "r") · f.read() · with open(...) as f:</code>
+<h3>NumPy and pandas</h3>
+<code>np.array([1, 2]) · np.arange(0, 10, 2) · np.linspace(0, 1, 5)</code>
+<code>np.zeros((2, 3)) · a.reshape(-1, 1) · a.shape</code>
+<code>pd.read_csv(...) · df.head() · df["..."] · df.iloc[:, [0, 1]]</code>
+</div>
+<div class="box"><h2>3. Descriptive statistics</h2>
+<h3>Centre</h3>
+<p><m>x̄ = <fr><n>1</n><d>n</d></fr>Σx<sub>i</sub></m> <m>x̄<sub>w</sub> = <fr><n>Σw<sub>i</sub>x<sub>i</sub></n><d>Σw<sub>i</sub></d></fr></m> <m>x̃ = x<sub>((n+1)/2)</sub></m></p>
+<h3>Spread</h3>
+<p><m>s<sup>2</sup> = <fr><n>Σ(x<sub>i</sub> − x̄)<sup>2</sup></n><d>n − 1</d></fr></m> <m>s = √s<sup>2</sup></m> <m>CV = s / x̄</m></p>
+<p><m>R = x<sub>max</sub> − x<sub>min</sub></m> <m>IQR = Q<sub>3</sub> − Q<sub>1</sub></m></p>
+<h3>Standard score</h3>
+<p><m>z = <fr><n>x − μ</n><d>σ</d></fr></m> <m>SE = <fr><n>σ</n><d>√n</d></fr></m></p>
+<h3>Correlation</h3>
+<p><m>cov(x, y) = <fr><n>Σ(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ)</n><d>n − 1</d></fr></m> <m>r = <fr><n>cov(x, y)</n><d>s<sub>x</sub>s<sub>y</sub></d></fr></m> <m>−1 ≤ r ≤ 1</m></p>
+<h3>R</h3>
+<code>mean(x, na.rm = TRUE) · median(x)</code>
+<code>var(x) · sd(x) · quantile(x, probs = c(0.25, 0.75))</code>
+<code>summary(...) · cor(x, y)</code>
+<h3>Python</h3>
+<code>np.mean(x) · np.std(x, ddof=1)</code>
+<code>df.describe() · df.corr()</code>
+</div>
+<div class="box"><h2>4. Probability and distributions</h2>
+<h3>Rules</h3>
+<p><m>P(A) + P(A<sup>c</sup>) = 1</m> <m>P(A ∪ B) = P(A) + P(B) − P(A ∩ B)</m></p>
 <p><m>P(A | B) = <fr><n>P(A ∩ B)</n><d>P(B)</d></fr></m> <m>P(A | B) = <fr><n>P(B | A) P(A)</n><d>P(B)</d></fr></m></p>
-<p><m>n! = n(n − 1)···2·1</m> <m>0! = 1</m> <m><sup>n</sup>C<sub>x</sub> = <fr><n>n!</n><d>x!(n − x)!</d></fr></m></p>
-</div>
-
-<div class="box"><h2>Binomial, Poisson</h2>
-<p><m>p(x) = <fr><n>n!</n><d>x!(n − x)!</d></fr> p<sup>x</sup>(1 − p)<sup>n − x</sup></m> <m>μ = np</m> <m>σ<sup>2</sup> = np(1 − p)</m> <m>σ = √(np(1 − p))</m></p>
-<p><m>p(x) = <fr><n>e<sup>−λ</sup> λ<sup>x</sup></n><d>x!</d></fr></m> <m>μ = λ</m> <m>σ<sup>2</sup> = λ</m> <m>σ = √λ</m> <m>λ = np</m></p>
-<p class="c"><code>dbinom(x, size, prob) · pbinom(q, size, prob) · dpois(x, lambda) · ppois(q, lambda) · stats.binom.pmf(k, n, p) · stats.binom.cdf(k, n, p) · stats.poisson.pmf(k, mu) · stats.poisson.cdf(k, mu)</code></p>
-</div>
-
-<div class="box"><h2>Normal, CLT</h2>
-<p><m>p(x) = <fr><n>1</n><d>σ√(2π)</d></fr> e<sup>−(x − μ)²/(2σ²)</sup></m> <m>X ~ N(μ, σ<sup>2</sup>)</m></p>
-<p><m>φ(z) = <fr><n>1</n><d>√(2π)</d></fr> e<sup>−z²/2</sup></m> <m>Z = <fr><n>X − μ</n><d>σ</d></fr> ~ N(0, 1)</m></p>
-<p><m>P(|Z| ≤ 1) = 0.683</m> <m>P(|Z| ≤ 2) = 0.954</m> <m>P(|Z| ≤ 3) = 0.997</m></p>
+<h3>Binomial</h3>
+<p><m>p(x) = <fr><n>n!</n><d>x!(n − x)!</d></fr> p<sup>x</sup>(1 − p)<sup>n − x</sup></m> <m>μ = np</m> <m>σ<sup>2</sup> = np(1 − p)</m></p>
+<h3>Poisson</h3>
+<p><m>p(x) = <fr><n>e<sup>−λ</sup>λ<sup>x</sup></n><d>x!</d></fr></m> <m>μ = σ<sup>2</sup> = λ</m></p>
+<h3>Normal</h3>
+<p><m>f(x) = <fr><n>1</n><d>σ√(2π)</d></fr> e<sup>−(x − μ)²/(2σ²)</sup></m> <m>Z = <fr><n>X − μ</n><d>σ</d></fr> ~ N(0, 1)</m></p>
 <p><m>z<sub>0.05</sub> = 1.645</m> <m>z<sub>0.025</sub> = 1.96</m> <m>z<sub>0.005</sub> = 2.576</m></p>
-<p><m>Z = <fr><n>Σ X<sub>i</sub></n><d>n</d></fr></m> <m>E(Z) = <fr><n>Σ μ<sub>i</sub></n><d>n</d></fr></m> <m>Var(Z) = <fr><n>Σ σ<sub>i</sub><sup>2</sup></n><d>n<sup>2</sup></d></fr></m> <m>x̄ ~ N(μ, σ<sup>2</sup>/n)</m></p>
-<p class="c"><code>dnorm(x, mean, sd) · pnorm(q, mean = 0, sd = 1, lower.tail = TRUE) · qnorm(p) · rnorm(n, mean, sd) · pt(q, df) · qt(p, df) · pchisq(q, df) · pf(q, df1, df2) · stats.norm.pdf(x, loc, scale) · stats.norm.cdf(x) · stats.norm.ppf(q) · stats.t.ppf(q, df) · stats.t.cdf(t, df=...)</code></p>
+<h3>R</h3>
+<code>dbinom(x, size, prob) · dpois(x, lambda)</code>
+<code>dnorm(x, mean, sd) · pnorm(q) · qnorm(p)</code>
+<h3>Python</h3>
+<code>stats.binom.pmf(k, n, p) · stats.poisson.pmf(k, mu)</code>
+<code>stats.norm.cdf(x) · stats.norm.ppf(q)</code>
 </div>
-
-<div class="box"><h2>Confidence interval, tests</h2>
-<p><m>x̄ ± z<sup>*</sup><fr><n>σ</n><d>√n</d></fr></m> <m>x̄ ± t<sup>*</sup><sub>n−1</sub><fr><n>s</n><d>√n</d></fr></m> <m>ME = z<sup>*</sup>·SE</m></p>
-<p><m>SE<sub>p̂</sub> = √<fr><n>p(1 − p)</n><d>n</d></fr></m> <m>p̂ ± z<sup>*</sup>·SE</m> <m>p̂ ± 1.96·SE</m></p>
-<p><m>z = <fr><n>p̂ − p<sub>0</sub></n><d>√(p<sub>0</sub>(1 − p<sub>0</sub>)/n)</d></fr></m> <m>z = <fr><n>x̄ − μ<sub>0</sub></n><d>σ/√n</d></fr></m></p>
-<p><m>H<sub>0</sub>: μ<sub>1</sub> − μ<sub>2</sub> = 0</m> <m>H<sub>1</sub>: μ<sub>1</sub> ≠ μ<sub>2</sub></m> <m>H<sub>1</sub>: μ<sub>1</sub> &gt; μ<sub>2</sub></m> <m>H<sub>1</sub>: μ<sub>1</sub> &lt; μ<sub>2</sub></m></p>
-<p><m>CL = 1 − α</m> <m>P(Type I) = α</m> <m>P(Type II) = β</m> <m>power = 1 − β</m></p>
+<div class="box"><h2>5. Confidence intervals and t-tests</h2>
+<h3>Confidence interval</h3>
+<p><m>x̄ ± z<sup>*</sup><fr><n>σ</n><d>√n</d></fr></m> <m>x̄ ± t<sup>*</sup><fr><n>s</n><d>√n</d></fr></m> <m>p̂ ± z<sup>*</sup>√<fr><n>p̂(1 − p̂)</n><d>n</d></fr></m></p>
+<h3>Hypotheses</h3>
+<p><m>H<sub>0</sub>: μ<sub>1</sub> = μ<sub>2</sub></m> <m>H<sub>1</sub>: μ<sub>1</sub> ≠ μ<sub>2</sub></m> <m>P(Type I) = α</m> <m>power = 1 − β</m></p>
+<h3>One-sample and paired t</h3>
+<p><m>t = <fr><n>x̄ − μ</n><d>s / √n</d></fr></m> <m>t = <fr><n>d̄</n><d>s<sub>d</sub> / √n</d></fr></m> <m>df = n − 1</m></p>
+<h3>Two-sample t</h3>
+<p><m>s<sub>p</sub><sup>2</sup> = <fr><n>(n<sub>1</sub> − 1)s<sub>1</sub><sup>2</sup> + (n<sub>2</sub> − 1)s<sub>2</sub><sup>2</sup></n><d>n<sub>1</sub> + n<sub>2</sub> − 2</d></fr></m> <m>t = <fr><n>x̄<sub>1</sub> − x̄<sub>2</sub></n><d>s<sub>p</sub>√(1/n<sub>1</sub> + 1/n<sub>2</sub>)</d></fr></m> <m>df = n<sub>1</sub> + n<sub>2</sub> − 2</m></p>
+<p><m>t = <fr><n>x̄<sub>1</sub> − x̄<sub>2</sub></n><d>√(s<sub>1</sub><sup>2</sup>/n<sub>1</sub> + s<sub>2</sub><sup>2</sup>/n<sub>2</sub>)</d></fr></m> <m>F = <fr><n>s<sub>1</sub><sup>2</sup></n><d>s<sub>2</sub><sup>2</sup></d></fr></m></p>
+<h3>R</h3>
+<code>t.test(x, mu = 0) · t.test(x, y, paired = TRUE)</code>
+<code>t.test(x, y, var.equal = TRUE) · var.test(x, y)</code>
+<code>shapiro.test(x)</code>
+<h3>Python</h3>
+<code>stats.ttest_1samp(x, popmean) · stats.ttest_rel(a, b)</code>
+<code>stats.ttest_ind(a, b, equal_var=False)</code>
 </div>
-
-<div class="box"><h2>t-tests, F-test</h2>
-<p><m>t = <fr><n>x̄ − μ</n><d>s / √n</d></fr></m> <m>df = n − 1</m> <m>d<sub>i</sub> = x<sub>i</sub> − y<sub>i</sub></m> <m>t = <fr><n>d̄</n><d>s<sub>d</sub> / √n</d></fr></m></p>
-<p><m>s<sub>p</sub><sup>2</sup> = <fr><n>(n<sub>x</sub> − 1)s<sub>x</sub><sup>2</sup> + (n<sub>y</sub> − 1)s<sub>y</sub><sup>2</sup></n><d>n<sub>x</sub> + n<sub>y</sub> − 2</d></fr></m></p>
-<p><m>t = <fr><n>(x̄ − ȳ) − (μ<sub>x</sub> − μ<sub>y</sub>)</n><d>s<sub>p</sub> √(1/n<sub>x</sub> + 1/n<sub>y</sub>)</d></fr></m> <m>df = n<sub>x</sub> + n<sub>y</sub> − 2</m></p>
-<p><m>t = <fr><n>x̄ − ȳ</n><d>√(s<sub>x</sub><sup>2</sup>/n<sub>x</sub> + s<sub>y</sub><sup>2</sup>/n<sub>y</sub>)</d></fr></m> <m>ν = <fr><n>(s<sub>x</sub><sup>2</sup>/n<sub>x</sub> + s<sub>y</sub><sup>2</sup>/n<sub>y</sub>)<sup>2</sup></n><d><fr><n>(s<sub>x</sub><sup>2</sup>/n<sub>x</sub>)<sup>2</sup></n><d>n<sub>x</sub> − 1</d></fr> + <fr><n>(s<sub>y</sub><sup>2</sup>/n<sub>y</sub>)<sup>2</sup></n><d>n<sub>y</sub> − 1</d></fr></d></fr></m></p>
-<p><m>F = <fr><n>s<sub>1</sub><sup>2</sup></n><d>s<sub>2</sub><sup>2</sup></d></fr></m> <m>df = (n<sub>1</sub> − 1, n<sub>2</sub> − 1)</m> <m>H<sub>0</sub>: σ<sub>1</sub><sup>2</sup> = σ<sub>2</sub><sup>2</sup></m></p>
-<p class="c"><code>t.test(x, mu = 0, alternative = "two.sided", conf.level = 0.95) · t.test(x, y, paired = TRUE) · t.test(x, y, var.equal = TRUE) · t.test(y ~ g, data = ..., var.equal = FALSE) · var.test(x, y) · shapiro.test(x) · car::leveneTest(y ~ g, data = ..., center = mean) · fligner.test(y ~ g, data = ...) · qqnorm(x) · qqline(x)</code></p>
-<p class="c"><code>from scipy import stats · stats.ttest_1samp(a=x, popmean=mu) · stats.ttest_ind(a, b, equal_var=False) · stats.ttest_rel(a, b) · stats.shapiro(x) · stats.levene(a, b) · stats.bartlett(a, b) · sm.qqplot(x, line='45')</code></p>
-</div>
-
-<div class="box"><h2>One-way ANOVA</h2>
-<p><m>SST = Σ<sub>j</sub>Σ<sub>i</sub>(x<sub>ij</sub> − x̿)<sup>2</sup></m> <m>SSB = Σ<sub>j</sub> n<sub>j</sub>(x̄<sub>j</sub> − x̿)<sup>2</sup></m> <m>SSW = Σ<sub>j</sub>Σ<sub>i</sub>(x<sub>ij</sub> − x̄<sub>j</sub>)<sup>2</sup></m></p>
-<p><m>SST = SSB + SSW</m> <m>MSB = <fr><n>SSB</n><d>k − 1</d></fr></m> <m>MSW = <fr><n>SSW</n><d>N − k</d></fr></m> <m>F = <fr><n>MSB</n><d>MSW</d></fr></m> <m>df = (k − 1, N − k)</m></p>
-<p><m>H<sub>0</sub>: μ<sub>1</sub> = μ<sub>2</sub> = … = μ<sub>k</sub></m></p>
-<p class="c"><code>aov(y ~ g, data = ...) · summary(m) · TukeyHSD(m) · lm(y ~ factor(g), data = ...) · anova(m) · from statsmodels.formula.api import ols · ols('y ~ C(g)', data=...).fit() · sm.stats.anova_lm(m, typ=1) · stats.f_oneway(a, b, c) · pairwise_tukeyhsd(endog, groups)</code></p>
-</div>
-
-<div class="box"><h2>R</h2>
-<p class="c"><code>x &lt;- c(2, 4:6) · seq(1, 10, by = 2) · rep(x, times = 3) · vector("numeric", n) · matrix(v, nrow = 2, ncol = 3, byrow = TRUE) · array(v, dim = c(2, 3, 4)) · list(...) · lst[[i]] · lst[["..."]] · names(lst) &lt;- c(...) · length(x) · data.frame(...) · df[i, j] · df[, c(2, 4:6)] · df$col · factor(...) · as.numeric(...) · as.factor(...) · as.data.frame(...) · nrow(...) · ncol(...) · cbind(..., ...) · rbind(..., ...) · colnames(...) &lt;- c(...) · apply(m, 1, sum) · sapply(l, f) · lapply(l, f) · x %&gt;% f()</code></p>
-<p class="c"><code>for (i in 1:n) { } · while (cond) { } · repeat { } · break · next · if (a) { } else if (b) { } else { } · ifelse(cond, a, b) · f &lt;- function(x, y = 1) { return(x) } · sprintf("%s %s", a, b) · paste(...) · class(o) &lt;- "..." · setClass("P", representation(name = "character")) · new("P", name = "A") · setRefClass("P", fields = list(), methods = list())</code></p>
-<p class="c"><code>install.packages("...") · library(...) · setwd("...") · read.csv(..., header = TRUE, sep = ",") · read.table(file = ..., header = TRUE, sep = ",") · readxl::read_excel(..., sheet = 2, na = "---") · save(..., file = "x.rdata") · load("x.rdata") · rm(...) · set.seed(123) · sample(x, size, replace = FALSE) · sample(nrow(...), 0.8 * nrow(...)) · floor(0.8 * nrow(...)) · df[s, ] · df[-s, ]</code></p>
-</div>
-
 </div>
 </section>
 
@@ -171,58 +194,60 @@ document.addEventListener("click",function(e){
 <section class="side">
 <div class="top"><span>DOM207 Sheet 1 Side 2</span><span>Name: ______________________</span></div>
 <div class="cols">
-
-<div class="box"><h2>Regression, OLS</h2>
-<p><m>y = β<sub>0</sub> + β<sub>1</sub>x + ε</m> <m>y<sub>i</sub> = β<sub>0</sub> + β<sub>1</sub>x<sub>1i</sub> + ⋯ + β<sub>k</sub>x<sub>ki</sub> + ε<sub>i</sub></m> <m>ŷ<sub>i</sub> = β̂<sub>0</sub> + Σ β̂<sub>j</sub>x<sub>ji</sub></m> <m>e<sub>i</sub> = y<sub>i</sub> − ŷ<sub>i</sub></m></p>
-<p><m>β̂<sub>1</sub> = <fr><n>Σ(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ)</n><d>Σ(x<sub>i</sub> − x̄)<sup>2</sup></d></fr> = r<fr><n>s<sub>y</sub></n><d>s<sub>x</sub></d></fr></m> <m>β̂<sub>0</sub> = ȳ − β̂<sub>1</sub>x̄</m> <m>β̂ = (X<sup>T</sup>X)<sup>−1</sup>X<sup>T</sup>y</m></p>
-<p><m>Var(β̂<sub>1</sub>) = <fr><n>σ<sup>2</sup></n><d>Σ(x<sub>i</sub> − x̄)<sup>2</sup></d></fr></m> <m>min Σ e<sub>i</sub><sup>2</sup></m></p>
-<p><m>β<sub>1</sub> = <fr><n>∂y</n><d>∂x<sub>1</sub></d></fr>|<sub>x<sub>2</sub> = const</sub></m> <m>y = β<sub>0</sub> + β<sub>1</sub>a + β<sub>2</sub>b + β<sub>3</sub>(a·b) + ε</m> <m>y = β<sub>0</sub> + β<sub>1</sub>x + β<sub>2</sub>x<sup>2</sup> + ε</m></p>
-<p><m>y = β<sub>0</sub> + β<sub>1</sub>log x ⇒ Δy ≈ <fr><n>β<sub>1</sub></n><d>100</d></fr>%Δx</m> <m>log y = β<sub>0</sub> + β<sub>1</sub>x ⇒ %Δy ≈ 100β<sub>1</sub>Δx</m> <m>log y = β<sub>0</sub> + β<sub>1</sub>log x ⇒ %Δy ≈ β<sub>1</sub>%Δx</m></p>
-<p><m>SST = Σ(y<sub>i</sub> − ȳ)<sup>2</sup></m> <m>SSM = Σ(ŷ<sub>i</sub> − ȳ)<sup>2</sup></m> <m>SSR = Σ(y<sub>i</sub> − ŷ<sub>i</sub>)<sup>2</sup></m> <m>SST = SSM + SSR</m></p>
-<p><m>R<sup>2</sup> = <fr><n>SSM</n><d>SST</d></fr> = 1 − <fr><n>SSR</n><d>SST</d></fr></m> <m>R<sup>2</sup><sub>adj</sub> = 1 − <fr><n>(n − 1)(1 − R<sup>2</sup>)</n><d>n − k − 1</d></fr></m> <m>R<sup>2</sup><sub>adj</sub> ≤ R<sup>2</sup></m> <m>R<sup>2</sup> = r<sub>xy</sub><sup>2</sup> (k = 1)</m></p>
-<p><m>F = <fr><n>SSM / k</n><d>SSR / (n − k − 1)</d></fr></m> <m>df = (k, n − k − 1)</m> <m>H<sub>0</sub>: β<sub>1</sub> = ⋯ = β<sub>k</sub> = 0</m></p>
-<p><m>t<sub>j</sub> = <fr><n>β̂<sub>j</sub></n><d>SE(β̂<sub>j</sub>)</d></fr></m> <m>df = n − k − 1</m> <m>H<sub>0</sub>: β<sub>j</sub> = 0</m> <m>β̂<sub>j</sub> ± t<sup>*</sup>·SE(β̂<sub>j</sub>)</m> <m>β̂<sub>j</sub> ± 1·SE</m> <m>β̂<sub>j</sub> ± 2·SE</m></p>
-<p><m>MSE = <fr><n>1</n><d>n</d></fr>Σ(y<sub>i</sub> − ŷ<sub>i</sub>)<sup>2</sup></m> <m>RMSE = √MSE = √mean((y − ŷ)<sup>2</sup>)</m> <m>s<sub>e</sub> = √(SSR / (n − k − 1))</m> <m>MAE = <fr><n>1</n><d>n</d></fr>Σ|y<sub>i</sub> − ŷ<sub>i</sub>|</m></p>
+<div class="box"><h2>6. Multiple linear regression</h2>
+<h3>Model</h3>
+<p><m>y = β<sub>0</sub> + β<sub>1</sub>x<sub>1</sub> + ⋯ + β<sub>k</sub>x<sub>k</sub> + ε</m> <m>ŷ = β̂<sub>0</sub> + Σβ̂<sub>j</sub>x<sub>j</sub></m> <m>e = y − ŷ</m> <m>β<sub>1</sub> = <fr><n>∂y</n><d>∂x<sub>1</sub></d></fr></m></p>
+<p><m>y = β<sub>0</sub> + β<sub>1</sub>a + β<sub>2</sub>b + β<sub>3</sub>ab + ε</m> <m>y = β<sub>0</sub> + β<sub>1</sub>x + β<sub>2</sub>x<sup>2</sup> + ε</m></p>
+<h3>Estimates</h3>
+<p><m>β̂<sub>1</sub> = <fr><n>Σ(x − x̄)(y − ȳ)</n><d>Σ(x − x̄)<sup>2</sup></d></fr></m> <m>β̂<sub>0</sub> = ȳ − β̂<sub>1</sub>x̄</m> <m>β̂ = (X<sup>T</sup>X)<sup>−1</sup>X<sup>T</sup>y</m></p>
+<p><m>Var(β̂<sub>1</sub>) = <fr><n>σ<sup>2</sup></n><d>Σ(x − x̄)<sup>2</sup></d></fr></m></p>
+<h3>Log models</h3>
+<p><m>log y = β<sub>0</sub> + β<sub>1</sub>x ⇒ %Δy ≈ 100β<sub>1</sub>Δx</m></p>
+<p><m>y = β<sub>0</sub> + β<sub>1</sub>log x ⇒ Δy ≈ <fr><n>β<sub>1</sub></n><d>100</d></fr>%Δx</m></p>
+<p><m>log y = β<sub>0</sub> + β<sub>1</sub>log x ⇒ %Δy ≈ β<sub>1</sub>%Δx</m></p>
+<h3>Fit</h3>
+<p><m>SST = Σ(y − ȳ)<sup>2</sup></m> <m>SSM = Σ(ŷ − ȳ)<sup>2</sup></m> <m>SSR = Σ(y − ŷ)<sup>2</sup></m> <m>SST = SSM + SSR</m></p>
+<p><m>R<sup>2</sup> = <fr><n>SSM</n><d>SST</d></fr> = 1 − <fr><n>SSR</n><d>SST</d></fr></m> <m>R<sup>2</sup><sub>adj</sub> = 1 − <fr><n>(n − 1)(1 − R<sup>2</sup>)</n><d>n − k − 1</d></fr></m></p>
+<p><m>MSE = <fr><n>1</n><d>n</d></fr>Σ(y − ŷ)<sup>2</sup></m> <m>RMSE = √MSE</m></p>
+<h3>Tests</h3>
+<p><m>F = <fr><n>SSM / k</n><d>SSR / (n − k − 1)</d></fr></m> <m>H<sub>0</sub>: β<sub>1</sub> = ⋯ = β<sub>k</sub> = 0</m></p>
+<p><m>t = <fr><n>β̂<sub>j</sub></n><d>SE(β̂<sub>j</sub>)</d></fr></m> <m>df = n − k − 1</m> <m>H<sub>0</sub>: β<sub>j</sub> = 0</m> <m>β̂<sub>j</sub> ± t<sup>*</sup>·SE(β̂<sub>j</sub>)</m></p>
+<h3>Diagnostics</h3>
+<p><m>VIF<sub>j</sub> = <fr><n>1</n><d>1 − R<sub>j</sub><sup>2</sup></d></fr></m> <m>DW = <fr><n>Σ(e<sub>t</sub> − e<sub>t−1</sub>)<sup>2</sup></n><d>Σe<sub>t</sub><sup>2</sup></d></fr> ≈ 2(1 − r<sub>1</sub>)</m></p>
+<p><m>D<sub>i</sub> = <fr><n>Σ<sub>j</sub>(ŷ<sub>j</sub> − ŷ<sub>j(i)</sub>)<sup>2</sup></n><d>(k + 1)·MSE</d></fr></m> <m>σ<sub>i</sub><sup>2</sup> = σ<sup>2</sup>h(z<sub>i</sub>′α), H<sub>0</sub>: α = 0</m> <m>LM = n·R<sup>2</sup><sub>aux</sub></m></p>
+<h3>R</h3>
+<code>lm(y ~ x1 + x2 + x3, data = ...)</code>
+<code>lm(y ~ a * b, data = ...) · lm(y ~ x + I(x^2), data = ...)</code>
+<code>lm(log(y) ~ x1 + log(x2), data = ...)</code>
+<code>summary(m) · coef(m) · confint(m)</code>
+<code>predict(m, newdata = ...)</code>
+<code>vif(m) · dwtest(m) · bptest(m)</code>
+<code>ols_plot_cooksd_bar(m) · qqnorm(residuals(m))</code>
+<h3>Python</h3>
+<code>smf.ols('y ~ x1 + x2', data=...).fit() · m.summary()</code>
+<code>sm.OLS(y, sm.add_constant(X)).fit()</code>
+<code>variance_inflation_factor(X.values, i)</code>
+<code>het_breuschpagan(m.resid, m.model.exog)</code>
+<code>durbin_watson(m.resid)</code>
+<code>LinearRegression().fit(X, y) · m.coef_ · m.intercept_</code>
 </div>
-
-<div class="box"><h2>Regression diagnostics</h2>
-<p><m>VIF<sub>j</sub> = <fr><n>1</n><d>1 − R<sub>j</sub><sup>2</sup></d></fr></m> <m>tolerance = 1 − R<sub>j</sub><sup>2</sup></m></p>
-<p><m>DW = <fr><n>Σ<sub>t=2</sub><sup>n</sup>(e<sub>t</sub> − e<sub>t−1</sub>)<sup>2</sup></n><d>Σ<sub>t=1</sub><sup>n</sup> e<sub>t</sub><sup>2</sup></d></fr> ≈ 2(1 − r<sub>1</sub>)</m> <m>0 ≤ DW ≤ 4</m></p>
-<p><m>D<sub>i</sub> = <fr><n>Σ<sub>j</sub>(ŷ<sub>j</sub> − ŷ<sub>j(i)</sub>)<sup>2</sup></n><d>(k + 1) · MSE</d></fr></m></p>
-<p><m>σ<sub>i</sub><sup>2</sup> = σ<sup>2</sup>h(z<sub>i</sub>′α)</m> <m>H<sub>0</sub>: α = 0</m> <m>LM<sub>BP</sub> = n·R<sup>2</sup><sub>aux</sub> ~ χ<sup>2</sup><sub>k</sub></m></p>
-<p><m>e<sub>i</sub><sup>2</sup> = γ<sub>0</sub> + γ<sub>1</sub>x<sub>1i</sub> + ⋯ + γ<sub>k</sub>x<sub>ki</sub> + u<sub>i</sub></m></p>
-</div>
-
-<div class="box"><h2>Regression functions</h2>
-<p class="c"><code>lm(y ~ x1 + x2 + x3, data = ...) · lm(y ~ a * b, data = ...) · lm(y ~ x1 + I(x1^2), data = ...) · lm(log(y) ~ x1 + log(x2), data = ...) · lm(y ~ ., data = ...) · summary(m) · coef(m) · coefficients(m) · confint(m, level = 0.95) · residuals(m) · fitted(m) · predict(m, newdata = ..., interval = "prediction") · anova(m1, m2) · step(m, direction = "both") · plot(m) · car::vif(m) · lmtest::bptest(m) · lmtest::dwtest(m) · olsrr::ols_plot_cooksd_bar(m) · cooks.distance(m) · coefplot::coefplot(m) · multiplot(m1, m2, m3) · barplot(vif(m), horiz = TRUE)</code></p>
-<p class="c"><code>import statsmodels.api as sm · import statsmodels.formula.api as smf · sm.add_constant(X) · sm.OLS(y, X).fit() · smf.ols('y ~ x1 + x2 + x3', data=...).fit() · m.summary() · m.params · m.pvalues · m.rsquared · m.rsquared_adj · m.resid · m.predict(X) · m.get_influence().cooks_distance · dmatrices('y ~ x1 + x2', data=..., return_type='dataframe') · variance_inflation_factor(X.values, i) · het_breuschpagan(m.resid, m.model.exog) · het_white(m.resid, m.model.exog) · durbin_watson(m.resid)</code></p>
-<p class="c"><code>from sklearn import linear_model · linear_model.LinearRegression().fit(X, y) · m.intercept_ · m.coef_ · m.score(X, y) · m.predict(X) · mean_squared_error(y, y_pred) · r2_score(y, y_pred)</code></p>
-</div>
-
-<div class="box"><h2>Logistic, probit</h2>
-<p><m>X<sub>i</sub>β = β<sub>0</sub> + Σ β<sub>j</sub>x<sub>j</sub></m> <m>Pr(y = 1 | x<sub>1</sub>, …, x<sub>k</sub>) = F(β<sub>0</sub> + Σ β<sub>j</sub>x<sub>j</sub>)</m></p>
-<p><m>P(y<sub>i</sub> = 1) = logit<sup>−1</sup>(X<sub>i</sub>β) = <fr><n>1</n><d>1 + e<sup>−X<sub>i</sub>β</sup></d></fr></m></p>
-<p><m>Λ(x) = <fr><n>e<sup>x</sup></n><d>1 + e<sup>x</sup></d></fr> = <fr><n>1</n><d>1 + e<sup>−x</sup></d></fr></m> <m>Φ(x) = ∫<sub>−∞</sub><sup>x</sup> φ(z) dz</m></p>
+<div class="box"><h2>7. Logistic regression</h2>
+<h3>Model</h3>
 <p><m>ln<fr><n>p</n><d>1 − p</d></fr> = β<sub>0</sub> + β<sub>1</sub>x<sub>1</sub> + ⋯ + β<sub>k</sub>x<sub>k</sub></m> <m>p = <fr><n>1</n><d>1 + e<sup>−(β<sub>0</sub> + Σβ<sub>j</sub>x<sub>j</sub>)</sup></d></fr></m></p>
-<p><m>y* = β<sub>0</sub> + Σ β<sub>j</sub>x<sub>j</sub> + ε</m> <m>y = 1[y* &gt; 0]</m> <m>ŷ = 1[p̂ ≥ 0.5]</m></p>
-<p><m>Odds = <fr><n>P(event)</n><d>P(no event)</d></fr> = <fr><n>p</n><d>1 − p</d></fr></m> <m>p = <fr><n>odds</n><d>1 + odds</d></fr></m> <m>OR = <fr><n>odds<sub>1</sub></n><d>odds<sub>0</sub></d></fr> = e<sup>β<sub>j</sub></sup></m> <m>%Δodds = (e<sup>β<sub>j</sub></sup> − 1) × 100</m></p>
-<p><m>Deviance = −2 ln L̂</m> <m>Dev<sub>null</sub> − Dev<sub>res</sub> ~ χ<sup>2</sup><sub>k</sub></m> <m>AIC = 2k − 2 ln L̂</m> <m>ΔAIC = AIC<sub>1</sub> − AIC<sub>2</sub></m> <m>R<sup>2</sup><sub>McF</sub> = 1 − <fr><n>ln L̂<sub>model</sub></n><d>ln L̂<sub>null</sub></d></fr></m></p>
-<p class="c"><code>glm(y ~ x1 + x2, data = ..., family = "binomial") · glm(y ~ x1 + x2, data = ..., family = binomial(link = "logit")) · glm(y ~ x1 + x2, data = ..., family = binomial(link = "probit")) · glm(y ~ x1 + x2, data = ..., family = poisson) · summary(m) · coefplot(m) · exp(coef(m)) · predict(m, newdata = ..., type = "response") · with(..., ...) · table(..., ...)</code></p>
-<p class="c"><code>from sklearn.linear_model import LogisticRegression · LogisticRegression(solver='liblinear', C=10.0, random_state=0).fit(x, y) · m.intercept_ · m.coef_ · m.classes_ · m.predict_proba(x) · m.predict(x) · m.score(x, y) · smf.logit('y ~ x1 + x2', data=...).fit()</code></p>
+<h3>Logit and probit</h3>
+<p><m>Λ(x) = <fr><n>e<sup>x</sup></n><d>1 + e<sup>x</sup></d></fr> = <fr><n>1</n><d>1 + e<sup>−x</sup></d></fr></m> <m>Φ(x) = ∫<sub>−∞</sub><sup>x</sup> φ(z) dz</m> <m>y* = Xβ + ε, y = 1[y* &gt; 0]</m></p>
+<h3>Odds</h3>
+<p><m>Odds = <fr><n>p</n><d>1 − p</d></fr></m> <m>OR = e<sup>β</sup></m> <m>%Δodds = (e<sup>β</sup> − 1) × 100</m></p>
+<h3>Fit</h3>
+<p><m>Deviance = −2 ln L̂</m> <m>AIC = 2k − 2 ln L̂</m> <m>ŷ = 1[p̂ ≥ 0.5]</m></p>
+<h3>R</h3>
+<code>glm(y ~ x1 + x2, data = ..., family = binomial(link = "logit"))</code>
+<code>glm(y ~ x1 + x2, data = ..., family = binomial(link = "probit"))</code>
+<code>exp(coef(m)) · predict(m, newdata = ..., type = "response")</code>
+<h3>Python</h3>
+<code>LogisticRegression(solver='liblinear', random_state=0).fit(X, y)</code>
+<code>m.predict_proba(X) · m.predict(X) · m.score(X, y)</code>
 </div>
-
-<div class="box"><h2>Confusion matrix</h2>
-<p><m>Accuracy = <fr><n>TP + TN</n><d>TP + TN + FP + FN</d></fr></m> <m>Precision = <fr><n>TP</n><d>TP + FP</d></fr></m> <m>Recall = <fr><n>TP</n><d>TP + FN</d></fr></m></p>
-<p><m>Specificity = <fr><n>TN</n><d>TN + FP</d></fr></m> <m>FPR = <fr><n>FP</n><d>FP + TN</d></fr></m> <m>F1 = <fr><n>2 · P · R</n><d>P + R</d></fr></m></p>
-<p class="c"><code>table(..., ...) · confusion_matrix(y_test, y_pred) · classification_report(y_test, y_pred) · metrics.accuracy_score(y_test, y_pred) · metrics.precision_score(y_test, y_pred) · metrics.recall_score(y_test, y_pred) · f1_score(y_test, y_pred) · metrics.ConfusionMatrixDisplay(confusion_matrix=..., display_labels=[False, True]).plot()</code></p>
-</div>
-
-
-<div class="box"><h2>Libraries</h2>
-<p class="c"><code>car · lmtest · olsrr · coefplot · useful · UsingR · ggplot2 · tidyverse · dplyr · readxl · TTR · forecast · factoextra · cluster · class · e1071 · randomForest · caret · tm · SnowballC · tidytext · wordcloud · RColorBrewer · neuralnet · keras</code></p>
-<p class="c"><code>numpy · pandas · scipy.stats · scipy.sparse · scipy.cluster.hierarchy · matplotlib.pyplot · seaborn · pylab · statsmodels.api · statsmodels.formula.api · patsy · sklearn.linear_model · sklearn.model_selection · sklearn.metrics · sklearn.cluster · sklearn.neighbors · sklearn.svm · sklearn.tree · sklearn.ensemble · sklearn.preprocessing · sklearn.datasets · sklearn.feature_extraction.text · nltk · tensorflow · tensorflow.keras · csv · xlrd · textwrap</code></p>
-</div>
-
 </div>
 </section>
 
@@ -230,57 +255,69 @@ document.addEventListener("click",function(e){
 <section class="side">
 <div class="top"><span>DOM207 Sheet 2 Side 1</span><span>Name: ______________________ &nbsp; Roll no.: ____________</span></div>
 <div class="cols">
-
-<div class="box"><h2>Time series</h2>
-<p><m>Y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></m> <m>Y<sub>t</sub> = T<sub>t</sub> × S<sub>t</sub> × R<sub>t</sub></m> <m>log Y<sub>t</sub> = log T<sub>t</sub> + log S<sub>t</sub> + log R<sub>t</sub></m> <m>Y<sub>t</sub> − S<sub>t</sub> = T<sub>t</sub> + R<sub>t</sub></m></p>
-<p><m>SMA<sub>t</sub> = <fr><n>y<sub>t</sub> + y<sub>t−1</sub> + ⋯ + y<sub>t−n+1</sub></n><d>n</d></fr></m> <m>ŷ<sub>t+1</sub> = αy<sub>t</sub> + (1 − α)ŷ<sub>t</sub></m></p>
+<div class="box"><h2>8. Classification</h2>
+<h3>Confusion matrix</h3>
+<p><m>Accuracy = <fr><n>TP + TN</n><d>TP + TN + FP + FN</d></fr></m> <m>Precision = <fr><n>TP</n><d>TP + FP</d></fr></m> <m>Recall = <fr><n>TP</n><d>TP + FN</d></fr></m> <m>F1 = <fr><n>2PR</n><d>P + R</d></fr></m></p>
+<h3>KNN</h3>
+<p><m>d = √Σ(x<sub>i</sub> − y<sub>i</sub>)<sup>2</sup></m> <m>ŷ = mode(y<sub>(1)</sub>, …, y<sub>(k)</sub>)</m></p>
+<h3>SVM</h3>
+<p><m>w<sup>T</sup>x + b = 0</m> <m>margin = <fr><n>2</n><d>‖w‖</d></fr></m> <m>K(x, y) = x<sup>T</sup>y</m> <m>K = (γx<sup>T</sup>y + c)<sup>d</sup></m> <m>K = e<sup>−γ‖x − y‖²</sup></m></p>
+<h3>Trees and ensembles</h3>
+<p><m>Gini = 1 − Σp<sub>i</sub><sup>2</sup></m> <m>H = −Σp<sub>i</sub> log<sub>2</sub> p<sub>i</sub></m> <m>f̂<sub>avg</sub>(x) = <fr><n>1</n><d>B</d></fr>Σ<sub>b=1</sub><sup>B</sup> f̂<sup>b</sup>(x)</m> <m>Var = <fr><n>σ<sup>2</sup></n><d>B</d></fr></m></p>
+<p><m>f̂(x) ← f̂(x) + λf̂<sup>b</sup>(x)</m> <m>r<sub>i</sub> ← r<sub>i</sub> − λf̂<sup>b</sup>(x<sub>i</sub>)</m></p>
+<h3>R</h3>
+<code>knn(train, test, cl, k = 3) · table(..., ...)</code>
+<code>svm(y ~ ., data = ..., kernel = "radial")</code>
+<code>randomForest(y ~ ., data = ..., ntree = 500, mtry = 5)</code>
+<h3>Python</h3>
+<code>train_test_split(X, y, test_size=0.3, random_state=0)</code>
+<code>KNeighborsClassifier(n_neighbors=3).fit(X, y)</code>
+<code>svm.SVC(kernel='rbf', C=1.0, gamma=0.1)</code>
+<code>RandomForestClassifier(n_estimators=100)</code>
+<code>confusion_matrix(y_test, y_pred)</code>
+<code>classification_report(y_test, y_pred)</code>
+</div>
+<div class="box"><h2>9. Clustering</h2>
+<h3>Distance</h3>
+<p><m>d = √Σ(x<sub>i</sub> − y<sub>i</sub>)<sup>2</sup></m> <m>d = Σ|x<sub>i</sub> − y<sub>i</sub>|</m> <m>z = <fr><n>x − x̄</n><d>s</d></fr></m> <m>x′ = <fr><n>x − min</n><d>max − min</d></fr></m></p>
+<h3>Hierarchical linkage</h3>
+<p><m>d<sub>single</sub> = min d(a, b)</m> <m>d<sub>complete</sub> = max d(a, b)</m> <m>d<sub>average</sub> = <fr><n>1</n><d>n<sub>A</sub>n<sub>B</sub></d></fr>ΣΣd(a, b)</m></p>
+<p><m>d<sub>centroid</sub> = d(x̄<sub>A</sub>, x̄<sub>B</sub>)</m> <m>d<sub>Ward</sub> = <fr><n>n<sub>A</sub>n<sub>B</sub></n><d>n<sub>A</sub> + n<sub>B</sub></d></fr>‖x̄<sub>A</sub> − x̄<sub>B</sub>‖<sup>2</sup></m></p>
+<h3>k-means</h3>
+<p><m>μ<sub>k</sub> = <fr><n>1</n><d>n<sub>k</sub></d></fr>Σ<sub>x∈C<sub>k</sub></sub> x</m> <m>J = Σ<sub>k</sub>Σ<sub>x∈C<sub>k</sub></sub>‖x − μ<sub>k</sub>‖<sup>2</sup></m> <m>DI = <fr><n>min inter-cluster d</n><d>max intra-cluster d</d></fr></m></p>
+<h3>R</h3>
+<code>scale(x) · dist(x, method = "euclidean")</code>
+<code>hclust(dist(x), method = "complete") · plot(h)</code>
+<code>rect.hclust(h, k = 3, border = "red") · cutree(h, k = 3)</code>
+<code>fviz_dend(h, k = 3) · kmeans(x, centers = 3, nstart = 25)</code>
+<h3>Python</h3>
+<code>shc.dendrogram(shc.linkage(X, method='ward'))</code>
+<code>AgglomerativeClustering(n_clusters=3, linkage='ward').fit_predict(X)</code>
+<code>KMeans(n_clusters=3, init='k-means++', n_init=10).fit(X)</code>
+<code>km.labels_ · km.inertia_</code>
+</div>
+<div class="box"><h2>10. Time series</h2>
+<h3>Components</h3>
+<p><m>Y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub></m> <m>Y<sub>t</sub> = T<sub>t</sub> × S<sub>t</sub> × R<sub>t</sub></m></p>
+<h3>Smoothing</h3>
+<p><m>SMA<sub>t</sub> = <fr><n>y<sub>t</sub> + ⋯ + y<sub>t−n+1</sub></n><d>n</d></fr></m> <m>ŷ<sub>t+1</sub> = αy<sub>t</sub> + (1 − α)ŷ<sub>t</sub></m></p>
+<h3>Holt-Winters</h3>
 <p><m>a<sub>t</sub> = α(Y<sub>t</sub> − s<sub>t−p</sub>) + (1 − α)(a<sub>t−1</sub> + b<sub>t−1</sub>)</m></p>
 <p><m>b<sub>t</sub> = β(a<sub>t</sub> − a<sub>t−1</sub>) + (1 − β)b<sub>t−1</sub></m></p>
 <p><m>s<sub>t</sub> = γ(Y<sub>t</sub> − a<sub>t</sub>) + (1 − γ)s<sub>t−p</sub></m></p>
-<p><m>Ŷ<sub>t+h</sub> = a<sub>t</sub> + h·b<sub>t</sub> + s<sub>t−p+1+(h−1) mod p</sub></m></p>
-<p><m>a<sub>t</sub> = α<fr><n>Y<sub>t</sub></n><d>s<sub>t−p</sub></d></fr> + (1 − α)(a<sub>t−1</sub> + b<sub>t−1</sub>)</m> <m>s<sub>t</sub> = γ<fr><n>Y<sub>t</sub></n><d>a<sub>t</sub></d></fr> + (1 − γ)s<sub>t−p</sub></m></p>
-<p><m>Ŷ<sub>t+h</sub> = (a<sub>t</sub> + h·b<sub>t</sub>)·s<sub>t−p+1+(h−1) mod p</sub></m> <m>0 ≤ α, β, γ ≤ 1</m></p>
-<p><m>r<sub>k</sub> = <fr><n>Σ<sub>t=k+1</sub><sup>n</sup>(y<sub>t</sub> − ȳ)(y<sub>t−k</sub> − ȳ)</n><d>Σ<sub>t=1</sub><sup>n</sup>(y<sub>t</sub> − ȳ)<sup>2</sup></d></fr></m> <m>±<fr><n>1.96</n><d>√n</d></fr></m></p>
-<p><m>Q = n(n + 2) Σ<sub>k=1</sub><sup>h</sup><fr><n>r<sub>k</sub><sup>2</sup></n><d>n − k</d></fr> ~ χ<sup>2</sup><sub>h</sub></m></p>
-<p class="c"><code>ts(..., frequency = 12, start = c(1946, 1)) · ts(..., frequency = 4, start = c(1986, 2)) · plot.ts(x) · log(x) · as.Date(..., "%d-%m-%Y") · TTR::SMA(x, n = 3) · decompose(x) · decompose(x, type = "multiplicative") · $seasonal · $trend · $random · HoltWinters(x) · HoltWinters(x, alpha = 0.2, beta = 0.1, gamma = 0.1) · HoltWinters(x, beta = FALSE, gamma = FALSE) · HoltWinters(x, seasonal = "multiplicative") · $fitted · $SSE · plot(hw) · predict(hw, 24, prediction.interval = TRUE, level = 0.95) · forecast::forecast(hw, h = 24, level = c(80, 95)) · $residuals · acf(..., lag.max = 20, na.action = na.pass) · pacf(x) · Box.test(..., lag = 20, type = "Ljung-Box") · lines(..., lty = 2, col = "blue")</code></p>
-<p class="c"><code>pd.to_datetime(...) · df.set_index("...", inplace=True) · MinMaxScaler(feature_range=(0, 1)).fit_transform(...) · .inverse_transform(...)</code></p>
+<p><m>Ŷ<sub>t+h</sub> = a<sub>t</sub> + h·b<sub>t</sub> + s<sub>t−p+h</sub></m> <m>0 ≤ α, β, γ ≤ 1</m></p>
+<h3>Autocorrelation</h3>
+<p><m>r<sub>k</sub> = <fr><n>Σ(y<sub>t</sub> − ȳ)(y<sub>t−k</sub> − ȳ)</n><d>Σ(y<sub>t</sub> − ȳ)<sup>2</sup></d></fr></m> <m>±<fr><n>1.96</n><d>√n</d></fr></m> <m>Q = n(n + 2)Σ<sub>k=1</sub><sup>h</sup><fr><n>r<sub>k</sub><sup>2</sup></n><d>n − k</d></fr></m></p>
+<h3>R</h3>
+<code>ts(..., frequency = 12, start = c(1946, 1)) · plot.ts(x)</code>
+<code>SMA(x, n = 3) · decompose(x)</code>
+<code>HoltWinters(x) · HoltWinters(x, beta = FALSE, gamma = FALSE)</code>
+<code>HoltWinters(x, seasonal = "multiplicative")</code>
+<code>predict(hw, n.ahead = 24, prediction.interval = TRUE)</code>
+<code>forecast(hw, h = 24)</code>
+<code>acf(..., lag.max = 20, na.action = na.pass)</code>
+<code>Box.test(..., lag = 20, type = "Ljung-Box")</code>
 </div>
-
-<div class="box"><h2>Distance, clustering, KNN</h2>
-<p><m>d(P, Q) = √((x<sub>2</sub> − x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> − y<sub>1</sub>)<sup>2</sup>)</m> <m>d(x, y) = √Σ<sub>i</sub>(x<sub>i</sub> − y<sub>i</sub>)<sup>2</sup></m></p>
-<p><m>d(x, y) = Σ<sub>i</sub>|x<sub>i</sub> − y<sub>i</sub>|</m> <m>d<sub>p</sub> = (Σ|x<sub>i</sub> − y<sub>i</sub>|<sup>p</sup>)<sup>1/p</sup></m> <m>d<sub>H</sub> = Σ<sub>i</sub> 1[x<sub>i</sub> ≠ y<sub>i</sub>]</m></p>
-<p><m>z = <fr><n>x − x̄</n><d>s</d></fr></m> <m>x′ = <fr><n>x − min</n><d>max − min</d></fr></m></p>
-<p><m>d<sub>single</sub> = min d(a, b)</m> <m>d<sub>complete</sub> = max d(a, b)</m> <m>d<sub>average</sub> = <fr><n>1</n><d>n<sub>A</sub>n<sub>B</sub></d></fr>ΣΣ d(a, b)</m> <m>d<sub>centroid</sub> = d(x̄<sub>A</sub>, x̄<sub>B</sub>)</m> <m>d<sub>Ward</sub> = <fr><n>n<sub>A</sub>n<sub>B</sub></n><d>n<sub>A</sub> + n<sub>B</sub></d></fr>‖x̄<sub>A</sub> − x̄<sub>B</sub>‖<sup>2</sup></m></p>
-<p><m>μ<sub>k</sub> = <fr><n>1</n><d>|C<sub>k</sub>|</d></fr>Σ<sub>x∈C<sub>k</sub></sub> x</m> <m>Inertia = Σ<sub>k</sub>Σ<sub>x∈C<sub>k</sub></sub> d(x, μ<sub>k</sub>)</m> <m>J = Σ<sub>k</sub>Σ<sub>x∈C<sub>k</sub></sub>‖x − μ<sub>k</sub>‖<sup>2</sup></m></p>
-<p><m>DI = <fr><n>min(inter-cluster dist)</n><d>max(intra-cluster dist)</d></fr></m> <m>ŷ = mode(y<sub>(1)</sub>, …, y<sub>(k)</sub>)</m> <m>ŷ = <fr><n>1</n><d>k</d></fr>Σ<sub>i=1</sub><sup>k</sup> y<sub>(i)</sub></m></p>
-<p class="c"><code>scale(x) · dist(x, method = "euclidean") · dist(x, method = "manhattan") · hclust(d = dist(x), method = "complete") · method = "single" · "average" · "centroid" · "ward.D2" · plot(h) · rect.hclust(h, k = 3, border = "red") · rect.hclust(h, h = 200, border = "red") · cutree(h, k = 3) · factoextra::fviz_dend(h, k = 3) · kmeans(x, centers = 3, nstart = 25) · factoextra::fviz_cluster(km, data = ...) · class::knn(train, test, cl, k = 3)</code></p>
-<p class="c"><code>import scipy.cluster.hierarchy as shc · stats.zscore(x) · normalize(x) · StandardScaler().fit_transform(X) · shc.linkage(x, method='ward') · shc.dendrogram(shc.linkage(x, method='ward')) · shc.fcluster(Z, t=3, criterion='maxclust') · AgglomerativeClustering(n_clusters=5, affinity='euclidean', linkage='ward').fit_predict(X) · KMeans(init='k-means++', n_clusters=3, n_init=10, max_iter=300, random_state=42).fit(X) · init='random' · km.labels_ · km.cluster_centers_ · km.inertia_ · make_blobs(n_samples=200, centers=3, cluster_std=1.0, random_state=42) · train_test_split(X, y, test_size=0.3, random_state=109) · KNeighborsClassifier(n_neighbors=3).fit(X_train, y_train) · load_iris() · datasets.load_breast_cancer()</code></p>
-</div>
-
-<div class="box"><h2>SVM</h2>
-<p><m>w<sup>T</sup>x + b = 0</m> <m>ŷ = sign(w<sup>T</sup>x + b)</m> <m>margin = <fr><n>2</n><d>‖w‖</d></fr></m></p>
-<p><m>min ½‖w‖<sup>2</sup> + C Σξ<sub>i</sub></m> <m>y<sub>i</sub>(w<sup>T</sup>x<sub>i</sub> + b) ≥ 1 − ξ<sub>i</sub></m></p>
-<p><m>K(x, y) = x<sup>T</sup>y = Σ x<sub>i</sub>y<sub>i</sub></m> <m>K(x, y) = (γx<sup>T</sup>y + c)<sup>d</sup></m> <m>K(x, x<sub>i</sub>) = e<sup>−γ·Σ(x − x<sub>i</sub>)²</sup></m> <m>z = x<sup>2</sup> + y<sup>2</sup></m></p>
-<p class="c"><code>from sklearn import svm · svm.SVC(kernel='linear', C=1.0) · svm.SVC(kernel='poly', degree=3, C=1.0) · svm.SVC(kernel='rbf', gamma=0.1, C=1.0) · clf.fit(X_train, y_train) · clf.predict(X_test) · e1071::svm(y ~ ., data = ..., kernel = "radial", cost = 1, gamma = 0.1)</code></p>
-</div>
-
-<div class="box"><h2>Trees, ensembles</h2>
-<p><m>Gini = 1 − Σ p<sub>i</sub><sup>2</sup></m> <m>H = −Σ p<sub>i</sub> log<sub>2</sub> p<sub>i</sub></m> <m>IG = H(parent) − Σ<sub>j</sub><fr><n>n<sub>j</sub></n><d>n</d></fr>H(child<sub>j</sub>)</m></p>
-<p><m>f̂<sub>avg</sub>(x) = <fr><n>1</n><d>B</d></fr>Σ<sub>b=1</sub><sup>B</sup> f̂<sup>b</sup>(x)</m> <m>ŷ = <fr><n>1</n><d>B</d></fr>Σ<sub>j=1</sub><sup>B</sup> ŷ<sub>j</sub></m> <m>ŷ = mode(ŷ<sub>1</sub>, …, ŷ<sub>B</sub>)</m></p>
-<p><m>Var = <fr><n>σ<sup>2</sup></n><d>B</d></fr></m> <m>Var = ρσ<sup>2</sup> + <fr><n>1 − ρ</n><d>B</d></fr>σ<sup>2</sup></m> <m>m<sub>cls</sub> = √p</m> <m>m<sub>reg</sub> = p/3</m></p>
-<p><m>f̂(x) = 0, r<sub>i</sub> = y<sub>i</sub></m> <m>f̂(x) ← f̂(x) + λf̂<sup>b</sup>(x)</m> <m>r<sub>i</sub> ← r<sub>i</sub> − λf̂<sup>b</sup>(x<sub>i</sub>)</m> <m>f̂(x) = Σ<sub>b=1</sub><sup>B</sup> λf̂<sup>b</sup>(x)</m></p>
-<p class="c"><code>randomForest(y ~ ., data = ..., ntree = 500, mtry = 5, importance = TRUE) · randomForest(y ~ . - z, data = ..., ntree = 1000, mtry = 5) · randomForest(x, y, ntree = 500) · m$confusion · predict(m, newdata = ...) · importance(m) · varImpPlot(m) · caret::varImp(m) · DecisionTreeClassifier(criterion='entropy', max_depth=3) · RandomForestClassifier(n_estimators=100)</code></p>
-</div>
-
-<div class="box"><h2>Text analytics</h2>
-<p><m>TF = f<sub>t,d</sub></m> <m>TF = log(1 + f<sub>t,d</sub>)</m> <m>IDF = log<fr><n>N</n><d>|{d ∈ D : t ∈ d}|</d></fr></m> <m>TF-IDF = TF(t, d) · IDF(t)</m></p>
-<p><m>TF-IDF = <fr><n>f<sub>t,d</sub></n><d>log(N / |{d ∈ D : t ∈ d}|)</d></fr></m> <m>cos θ = <fr><n>A · B</n><d>‖A‖ ‖B‖</d></fr></m></p>
-<p><m>sparsity = <fr><n>no. of zeros</n><d>rows × columns</d></fr> = 1 − <fr><n>nnz</n><d>size</d></fr></m> <m>IA[0] = 0</m> <m>IA[i] = IA[i − 1] + nnz(A[i − 1, :])</m></p>
-<p class="c"><code>library(tm) · library(SnowballC) · readLines(...) · Corpus(VectorSource(readLines(...))) · inspect(...) · tm_map(..., content_transformer(tolower)) · content_transformer(function(x, pattern) gsub(pattern, " ", x)) · tm_map(..., removePunctuation) · tm_map(..., removeNumbers) · tm_map(..., stripWhitespace) · tm_map(..., removeWords, stopwords("english")) · tm_map(..., stemDocument) · TermDocumentMatrix(...) · DocumentTermMatrix(...) · as.matrix(...) · sort(rowSums(...), decreasing = TRUE) · data.frame(word = names(v), freq = v) · wordcloud(words = ..., freq = ..., min.freq = 1, max.words = 200, random.order = FALSE, rot.per = 0.35, colors = brewer.pal(8, "Dark2"))</code></p>
-<p class="c"><code>unnest_tokens(..., ...) · mutate(... = str_replace(..., "'s", "")) · anti_join(stop_words, by = c("..." = "word")) · count(..., ..., sort = TRUE) · bind_tf_idf(term, document, n) · arrange(desc(tf_idf)) · group_by(...) · top_n(5) · ungroup() · get_sentiments("bing") · inner_join(...) · ggplot(..., aes(x = ..., y = tf_idf)) + geom_col(show.legend = FALSE) + coord_flip() + facet_wrap(~ ..., scales = "free_y")</code></p>
-<p class="c"><code>CountVectorizer(stop_words='english').fit_transform(...) · TfidfVectorizer().fit_transform(...) · .todense() · .get_feature_names_out() · nltk.word_tokenize(...) · stopwords.words('english') · PorterStemmer().stem(...) · WordNetLemmatizer().lemmatize(...) · scipy.sparse.csr_matrix(A) · S.todense() · np.count_nonzero(A) · A.size</code></p>
-</div>
-
 </div>
 </section>
 
@@ -288,41 +325,89 @@ document.addEventListener("click",function(e){
 <section class="side">
 <div class="top"><span>DOM207 Sheet 2 Side 2</span><span>Name: ______________________</span></div>
 <div class="cols">
-
-<div class="box"><h2>Neural networks, LSTM, LLM</h2>
-<p><m>z = Σ<sub>i=1</sub><sup>n</sup> w<sub>i</sub>x<sub>i</sub> + b = w · x + b</m> <m>y = 1[z ≥ 0]</m></p>
-<p><m>σ(z) = <fr><n>1</n><d>1 + e<sup>−z</sup></d></fr></m> <m>σ′(z) = σ(z)(1 − σ(z))</m> <m>tanh(z) = <fr><n>e<sup>z</sup> − e<sup>−z</sup></n><d>e<sup>z</sup> + e<sup>−z</sup></d></fr></m> <m>ReLU(z) = max(0, z)</m> <m>softmax(z)<sub>i</sub> = <fr><n>e<sup>z<sub>i</sub></sup></n><d>Σ<sub>j</sub> e<sup>z<sub>j</sub></sup></d></fr></m></p>
-<p><m>Ŷ<sub>i</sub> = f(x<sub>i</sub>; θ)</m> <m>C = <fr><n>1</n><d>2m</d></fr>Σ<sub>i=1</sub><sup>m</sup>(Y<sub>i</sub> − Ŷ<sub>i</sub>)<sup>2</sup></m> <m>L = Σ(y<sub>pred</sub> − y<sub>true</sub>)<sup>2</sup></m> <m>ℒ(θ) = −Σ<sub>i=0</sub><sup>N</sup> y<sub>i</sub> log(ŷ<sub>i</sub>)</m></p>
-<p><m>BCE = −<fr><n>1</n><d>n</d></fr>Σ[y<sub>i</sub> log ŷ<sub>i</sub> + (1 − y<sub>i</sub>) log(1 − ŷ<sub>i</sub>)]</m> <m>MAPE = <fr><n>100</n><d>n</d></fr>Σ<fr><n>|y<sub>i</sub> − ŷ<sub>i</sub>|</n><d>|y<sub>i</sub>|</d></fr></m></p>
-<p><m>W<sub>new</sub> = W<sub>old</sub> − γ<fr><n>∂L</n><d>∂W</d></fr></m> <m>b<sub>new</sub> = b<sub>old</sub> − γ<fr><n>∂L</n><d>∂b</d></fr></m> <m><fr><n>∂y</n><d>∂x</d></fr> = <fr><n>∂y</n><d>∂z</d></fr> · <fr><n>∂z</n><d>∂x</d></fr></m> <m><fr><n>∂L</n><d>∂w</d></fr> = <fr><n>∂L</n><d>∂ŷ</d></fr> · <fr><n>∂ŷ</n><d>∂z</d></fr> · <fr><n>∂z</n><d>∂w</d></fr></m></p>
-<p><m>Dense params = (inputs + 1) × units</m> <m>LSTM params = 4u(u + inputs + 1)</m> <m>Embedding params = V × d</m> <m>steps / epoch = ⌈n / batch_size⌉</m></p>
-<p><m>f<sub>t</sub> = σ(W<sub>f</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>f</sub>)</m> <m>i<sub>t</sub> = σ(W<sub>i</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>i</sub>)</m> <m>C̃<sub>t</sub> = tanh(W<sub>C</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>C</sub>)</m></p>
-<p><m>C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub></m> <m>o<sub>t</sub> = σ(W<sub>o</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>o</sub>)</m> <m>h<sub>t</sub> = o<sub>t</sub> ⊙ tanh(C<sub>t</sub>)</m></p>
-<p><m>Attention(Q, K, V) = softmax<fr><n>QK<sup>T</sup></n><d>√d<sub>k</sub></d></fr>V</m> <m>P(w<sub>t</sub> | w<sub>1</sub>, …, w<sub>t−1</sub>)</m> <m>p<sub>i</sub> = <fr><n>e<sup>z<sub>i</sub>/T</sup></n><d>Σ<sub>j</sub> e<sup>z<sub>j</sub>/T</sup></d></fr></m></p>
-<p><m>L<sub>CE</sub> = −Σ<sub>w∈V</sub> y<sub>t</sub>[w] log ŷ<sub>t</sub>[w]</m> <m>L<sub>CE</sub> = −log ŷ<sub>t</sub>[w<sub>t+1</sub>]</m> <m>L = <fr><n>1</n><d>T</d></fr>Σ<sub>t=1</sub><sup>T</sup> L<sub>CE</sub></m> <m>PPL = exp(−<fr><n>1</n><d>N</d></fr>Σ log P(w<sub>i</sub> | w<sub>&lt;i</sub>))</m></p>
+<div class="box"><h2>11. Text analytics</h2>
+<h3>Weights</h3>
+<p><m>TF = f<sub>t,d</sub></m> <m>IDF = log<fr><n>N</n><d>&#124;{d ∈ D : t ∈ d}&#124;</d></fr></m> <m>TF-IDF = TF × IDF</m></p>
+<p><m>TF-IDF = <fr><n>f<sub>t,d</sub></n><d>log(N / &#124;{d ∈ D : t ∈ d}&#124;)</d></fr></m></p>
+<h3>Matrix</h3>
+<p><m>sparsity = <fr><n>zeros</n><d>rows × columns</d></fr></m> <m>cos θ = <fr><n>A · B</n><d>‖A‖ ‖B‖</d></fr></m></p>
+<h3>R</h3>
+<code>library(tm) · library(SnowballC)</code>
+<code>Corpus(VectorSource(readLines(...)))</code>
+<code>tm_map(..., content_transformer(tolower))</code>
+<code>tm_map(..., removePunctuation) · tm_map(..., removeNumbers)</code>
+<code>tm_map(..., removeWords, stopwords("english"))</code>
+<code>tm_map(..., stripWhitespace) · tm_map(..., stemDocument)</code>
+<code>TermDocumentMatrix(...) · wordcloud(words = ..., freq = ...)</code>
+<code>unnest_tokens(word, text) · anti_join(stop_words)</code>
+<code>count(word, sort = TRUE) · bind_tf_idf(word, document, n)</code>
+<h3>Python</h3>
+<code>CountVectorizer(stop_words='english').fit_transform(...)</code>
+<code>TfidfVectorizer().fit_transform(...)</code>
+<code>csr_matrix(A) · S.todense()</code>
 </div>
-
-<div class="box"><h2>TensorFlow, Keras</h2>
-<p class="c"><code>import tensorflow as tf · tf.constant([50, 10]) · tf.constant([[1, 2], [3, 4]], dtype=tf.float32) · print('...', a) · a.numpy() · a.dtype · a.shape · tf.ones(shape=(2, 2)) · tf.zeros(shape=(2, 2)) · tf.random.normal(shape=(3, 2), mean=5, stddev=1) · tf.random.uniform(shape=(1, 1)) · tf.Variable(...) · m.assign(2) · m.assign_add(1).numpy() · m.assign_sub(2) · tf.add(a, b) · tf.matmul(a, b) · tf.square(...) · tf.reduce_sum(...) · tf.reduce_mean(...) · tf.sigmoid(W * x + b) · with tf.GradientTape() as tape: · tape.gradient(loss, [W, b]) · W.assign_sub(...)</code></p>
-<p class="c"><code>from tensorflow import keras · from tensorflow.keras import layers · from tensorflow.keras.models import Sequential · from tensorflow.keras.layers import Dense, Dropout, LSTM, Embedding · keras.Sequential([...]) · Sequential() · model.add(...) · keras.Input(shape=(3,)) · layers.Dense(20, activation='sigmoid', input_shape=(784,)) · Dense(4, activation='relu') · Dense(k, activation='softmax') · Embedding(input_dim=V, output_dim=d) · LSTM(units=128, return_sequences=True, input_shape=(t, 1)) · LSTM(units=128) · Dropout(0.2) · Dense(1) · model.compile(optimizer='adam', loss='mean_squared_error', metrics=['accuracy']) · loss='binary_crossentropy' · loss='categorical_crossentropy' · model.fit(X, y, epochs=100, batch_size=32, validation_split=0.1) · model.evaluate(X, y, verbose=2) · model.predict(X).flatten() · model.summary() · model.get_weights() · keras.datasets.mnist.load_data() · keras.utils.to_categorical(y, num_classes) · X.reshape(60000, 784).astype('float32')</code></p>
-<p class="c"><code>neuralnet(y ~ x1 + x2, data = ..., hidden = c(4, 2), linear.output = FALSE, threshold = 0.01, stepmax = 1e+05, rep = 1, startweights = NULL, learningrate = NULL, lifesign = "none", algorithm = "rprop+", act.fct = "logistic", err.fct = "ce") · plot(nn, rep = "best") · compute(nn, ...) · predict(nn, ...) · max.col(...) · unlist(...) · mutate_if(is.character, as.factor) · keras_model_sequential() · layer_dense(units = 4, activation = "relu") · layer_lstm(units = 8) · compile() · fit(X, y, epochs = 50)</code></p>
+<div class="box"><h2>12. Neural networks</h2>
+<h3>Neuron</h3>
+<p><m>z = Σw<sub>i</sub>x<sub>i</sub> + b</m> <m>σ(z) = <fr><n>1</n><d>1 + e<sup>−z</sup></d></fr></m> <m>σ′ = σ(1 − σ)</m> <m>ReLU = max(0, z)</m></p>
+<p><m>tanh(z) = <fr><n>e<sup>z</sup> − e<sup>−z</sup></n><d>e<sup>z</sup> + e<sup>−z</sup></d></fr></m> <m>softmax(z)<sub>i</sub> = <fr><n>e<sup>z<sub>i</sub></sup></n><d>Σe<sup>z<sub>j</sub></sup></d></fr></m></p>
+<h3>Loss</h3>
+<p><m>C = <fr><n>1</n><d>2m</d></fr>Σ(Y − Ŷ)<sup>2</sup></m> <m>ℒ = −Σy log ŷ</m> <m>BCE = −<fr><n>1</n><d>n</d></fr>Σ[y log ŷ + (1 − y) log(1 − ŷ)]</m></p>
+<h3>Learning</h3>
+<p><m>W<sub>new</sub> = W<sub>old</sub> − γ<fr><n>∂L</n><d>∂W</d></fr></m> <m>b<sub>new</sub> = b<sub>old</sub> − γ<fr><n>∂L</n><d>∂b</d></fr></m> <m><fr><n>∂L</n><d>∂w</d></fr> = <fr><n>∂L</n><d>∂ŷ</d></fr>·<fr><n>∂ŷ</n><d>∂z</d></fr>·<fr><n>∂z</n><d>∂w</d></fr></m></p>
+<p><m>Dense params = (inputs + 1) × units</m></p>
+<h3>TensorFlow</h3>
+<code>tf.constant([1, 2]) · a.numpy() · a.shape</code>
+<code>tf.Variable(...) · m.assign_add(1).numpy()</code>
+<code>tf.reduce_sum(...) · tf.square(...)</code>
+<code>with tf.GradientTape() as tape:</code>
+<code>tape.gradient(loss, [W, b]) · W.assign_sub(...)</code>
+<h3>Keras</h3>
+<code>from tensorflow.keras.models import Sequential</code>
+<code>from tensorflow.keras.layers import Dense, Dropout</code>
+<code>Sequential() · model.add(...)</code>
+<code>Dense(64, activation='relu', input_shape=(n,))</code>
+<code>Dropout(0.2) · Dense(1)</code>
+<code>model.compile(optimizer='adam', loss='mse', metrics=['accuracy'])</code>
+<code>model.fit(X, y, epochs=100, batch_size=32, validation_split=0.1)</code>
+<code>model.evaluate(X, y) · model.predict(X) · model.summary()</code>
+<code>to_categorical(y, num_classes)</code>
+<h3>R</h3>
+<code>neuralnet(y ~ x1 + x2, data = ..., hidden = c(4, 2), linear.output = FALSE)</code>
+<code>plot(nn, rep = "best") · predict(nn, ...)</code>
 </div>
-
-
-<div class="box"><h2>Python</h2>
-<p class="c"><code>int(x) · float(x) · str(x) · bool(x) · type(x) · input("...") · print(..., end=" ") · + - * / // % ** · == != &lt; &gt; &lt;= &gt;= · and or not · x in s · x not in s · a if c else b · if a: elif b: else: · for i in range(start, stop, step): · while c: · break · continue · pass · def f(x, y=1): return x · def f(*args): · lambda x: x * 2 · class C: · def __init__(self, x): self.x = x · import m · import m as a · from m import f · try: except: · [1, 2] · (1, 2) · {"k": v} · {1, 2} · set(x) · [x for x in s if c] · {w: d.count(w) for w in v} · l.append(x) · len(x) · sum(x)</code></p>
-<p class="c"><code>s[i] · s[-1] · s[start:stop:step] · s[::2] · s1 + s2 · 3 * s · s.upper() · s.lower() · s.replace(old, new) · s.find(sub) · s.split() · " ".join(l) · "\n" · "\t" · r"..." · open(..., "r") · "w" · "a" · f.read() · f.readline() · f.readlines() · f.write(...) · f.close() · with open(...) as f: · csv.reader(f) · next(...)</code></p>
-<p class="c"><code>np.array([1, 2]) · np.array([[1, 2], [3, 4]]) · np.zeros((2, 3)) · np.ones((2, 3)) · np.arange(0, 10, 2) · np.linspace(0, 1, 5) · a.reshape(-1, 1) · a.shape · a.size · np.size(A, 0) · a.T · a @ b · A[i, j] · A[i][j] · A[:, 0] · a[start:end:stride] · a.sum() · a.mean() · a.std() · np.sqrt(x) · np.random.seed(42) · np.random.rand(m, n) · np.random.randn(n) · np.random.normal(0, 1, n)</code></p>
-<p class="c"><code>pd.read_csv(...) · pd.read_excel(..., sheet_name=0) · pd.DataFrame(..., columns=[...]) · df.shape · df.head() · df.tail() · df.isnull().sum() · df["..."] · df[["...", "..."]] · df.iloc[:, [3, 4]].values · pd.concat([..., ...]) · df.to_string()</code></p>
+<div class="box"><h2>13. LSTM and LLM</h2>
+<h3>LSTM</h3>
+<p><m>f<sub>t</sub> = σ(W<sub>f</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>f</sub>)</m> <m>i<sub>t</sub> = σ(W<sub>i</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>i</sub>)</m></p>
+<p><m>C̃<sub>t</sub> = tanh(W<sub>C</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>C</sub>)</m> <m>C<sub>t</sub> = f<sub>t</sub> ⊙ C<sub>t−1</sub> + i<sub>t</sub> ⊙ C̃<sub>t</sub></m></p>
+<p><m>o<sub>t</sub> = σ(W<sub>o</sub>[h<sub>t−1</sub>, x<sub>t</sub>] + b<sub>o</sub>)</m> <m>h<sub>t</sub> = o<sub>t</sub> ⊙ tanh(C<sub>t</sub>)</m></p>
+<p><m>LSTM params = 4u(u + inputs + 1)</m></p>
+<h3>LLM</h3>
+<p><m>P(w<sub>t</sub> | w<sub>1</sub>, …, w<sub>t−1</sub>)</m> <m>Attention = softmax(<fr><n>QK<sup>T</sup></n><d>√d<sub>k</sub></d></fr>)V</m> <m>p<sub>i</sub> = <fr><n>e<sup>z<sub>i</sub>/T</sup></n><d>Σe<sup>z<sub>j</sub>/T</sup></d></fr></m></p>
+<p><m>L<sub>CE</sub> = −log ŷ<sub>t</sub>[w<sub>t+1</sub>]</m> <m>L = <fr><n>1</n><d>T</d></fr>ΣL<sub>CE</sub></m> <m>PPL = exp(−<fr><n>1</n><d>N</d></fr>Σlog P(w<sub>i</sub> | w<sub>&lt;i</sub>))</m></p>
+<h3>Keras</h3>
+<code>from tensorflow.keras.layers import LSTM, Embedding</code>
+<code>Embedding(input_dim=V, output_dim=d)</code>
+<code>LSTM(units=128, return_sequences=True, input_shape=(t, 1))</code>
+<code>LSTM(units=128) · Dropout(0.2) · Dense(1)</code>
 </div>
-
-
-
-<div class="box"><h2>Plots</h2>
-<p class="c"><code>plot(x, y) · hist(x) · boxplot(x) · pairs(...) · barplot(..., main = "...", horiz = TRUE, col = "steelblue") · abline(v = 5, lwd = 3, lty = 2) · ggplot(..., aes(x = ..., y = ...)) + geom_point() + geom_smooth(method = "lm") + labs(x = "...", y = "...") · geom_point(aes(color = ...)) · geom_histogram(aes(fill = ...), color = "black", bins = 50)</code></p>
-<p class="c"><code>import matplotlib.pyplot as plt · plt.figure(figsize=(10, 7)) · plt.plot(x, y, label="...") · plt.scatter(x, y, s=100, c="red", label="...") · plt.hist(x, bins=30, color="skyblue", edgecolor="black") · plt.axhline(y=6, color="r", linestyle="--") · plt.title("...") · plt.xlabel("...") · plt.ylabel("...") · plt.legend() · plt.grid(True) · plt.show() · plt.subplot(221) · plt.subplots(figsize=(8, 8)) · plt.imshow(..., cmap=plt.get_cmap("gray")) · import seaborn as sns · sns.histplot(x, bins=30, kde=True) · sns.displot(x, bins=10, kde=True) · sns.pairplot(..., hue="...", height=1.5)</code></p>
+<div class="box"><h2>14. Plots</h2>
+<h3>R</h3>
+<code>plot(x, y) · hist(x) · boxplot(x) · abline(h = 0)</code>
+<code>ggplot(..., aes(x = ..., y = ...)) + geom_point() + geom_smooth(method = "lm")</code>
+<h3>Python</h3>
+<code>plt.plot(x, y) · plt.scatter(x, y) · plt.hist(x, bins=30)</code>
+<code>plt.title("...") · plt.xlabel("...") · plt.show()</code>
+<code>sns.histplot(x, kde=True)</code>
 </div>
-
+<div class="box"><h2>15. Libraries</h2>
+<h3>R</h3>
+<code>car · lmtest · olsrr · ggplot2 · dplyr · readxl · TTR · forecast</code>
+<code>factoextra · class · e1071 · randomForest · tm · SnowballC</code>
+<code>tidytext · wordcloud · neuralnet</code>
+<h3>Python</h3>
+<code>numpy · pandas · scipy.stats · statsmodels · sklearn</code>
+<code>matplotlib · seaborn · nltk · tensorflow · keras</code>
+</div>
 </div>
 </section>
 
