@@ -642,20 +642,33 @@ page = (PAGE.replace('__FONTS__', fonts).replace('__SEM__', SEM).replace('__NEXT
 open('index.html', 'w', encoding='utf8').write(page)
 
 
-# 6. dark theme: injected into every published page that is light (the source files stay untouched)
+# 6. dark theme: injected into every published page that is light (the source files stay untouched).
+# The palette is "Akira" (user's pick, 2026-12-03; it replaced a brown one): black page, pink-white text
+# and frames, red hard shadows, red action. A black shadow vanishes on a black page, so the shadow has
+# its own colour, --teach-shadow. Contrast: text 19.0:1, labels 8.0:1, text on the red 5.7:1, shadow 3.6:1.
 THEME_CSS = """
-html[data-theme="dark"]{color-scheme:dark;--bg:#16120e;--surface:#211c16;--surface-2:#1a1611;--ink:#eadfc6;--muted:#b1a58d;
---accent:#ff6a55;--accent-ink:#16120e;--accent-soft:#4a2b23;--term:#0a0907;--term-ink:#eadfc6;--sh:5px 5px 0 #000;--sh-sm:3px 3px 0 #000}
-html[data-theme="dark"] :is(.chip.dark,th,.opt.right){color:#16120e}
+html[data-theme="dark"]{color-scheme:dark;--bg:#000000;--surface:#121112;--surface-2:#1b191a;--ink:#fff0f1;--muted:#c9a7ad;
+--accent:#ff2d4f;--accent-ink:#000000;--accent-soft:#47101b;--term:#0a0a0a;--term-ink:#fff0f1;--teach-shadow:#c8102e;
+--sh:5px 5px 0 var(--teach-shadow);--sh-sm:3px 3px 0 var(--teach-shadow)}
+html[data-theme="dark"] :is(.chip.dark,th,.opt.right){color:var(--bg)}
 html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
-html[data-theme="dark"] ::selection{background:#ff6a55;color:#16120e}
+html[data-theme="dark"] ::selection{background:var(--accent);color:var(--accent-ink)}
+html[data-theme="dark"] code{border-color:#5a4a4d}
+html[data-theme="dark"] .zone:hover{background:var(--accent-soft)}
 #teach-theme-btn{position:fixed;right:12px;bottom:12px;z-index:99999;font:600 13px/1 system-ui,sans-serif;padding:9px 13px;
 border-radius:999px;border:2px solid #111;background:#fff;color:#111;cursor:pointer;box-shadow:2px 2px 0 #111;opacity:.9}
 #teach-theme-btn:hover,#teach-theme-btn:focus-visible{opacity:1;outline:2px solid #e23a28;outline-offset:2px}
-html[data-theme="dark"] .teach-nav a{background:#eadfc6;color:#16120e;border-color:#000;box-shadow:2px 2px 0 #000}
-html[data-theme="dark"] #teach-theme-btn{background:#eadfc6;color:#16120e;border-color:#000;box-shadow:2px 2px 0 #000}
+html[data-theme="dark"] .teach-nav a{background:var(--surface);color:var(--ink);border-color:var(--ink);box-shadow:2px 2px 0 var(--teach-shadow)}
+html[data-theme="dark"] .teach-nav a:hover{background:var(--accent-soft)}
+html[data-theme="dark"] #teach-theme-btn{background:var(--surface);color:var(--ink);border-color:var(--ink);box-shadow:2px 2px 0 var(--teach-shadow)}
 @media print{#teach-theme-btn{display:none}}
 """
+# Hard shadows that a page or a course's assets/*.css draws straight in the text colour ("8px 8px 0 var(--ink)")
+# follow --teach-shadow instead. Only the dark theme sets it, so in light they stay the text colour.
+INK_SHADOW = re.compile(r'(\b0\s+)var\(--ink\)')
+def shadow_follows_theme(css):
+    return INK_SHADOW.sub(r'\1var(--teach-shadow,var(--ink))', css)
+STYLE = re.compile(r'(<style[^>]*>)(.*?)(</style>)', re.S)
 def theme_js(mode):
     return ("(function(){var d=document.documentElement,K='teach-theme',t=null;"
             "try{t=localStorage.getItem(K)}catch(e){}"
@@ -685,10 +698,15 @@ for f in glob.glob('**/*.html', recursive=True):
     if mode == 'skip':
         out = src
     else:
+        src = STYLE.sub(lambda m: m.group(1) + shadow_follows_theme(m.group(2)) + m.group(3), src)
         block = f'<!--teach-theme--><style>{THEME_CSS}</style><script>{theme_js(mode)}</script><!--/teach-theme-->'
         out = src.replace('</head>', block + '</head>', 1) if '</head>' in src else block + src
     if out != open(f, encoding='utf8').read():
         write_keep(f, out)
+for f in glob.glob('*/assets/*.css'):
+    css = open(f, encoding='utf8').read()
+    if shadow_follows_theme(css) != css:
+        write_keep(f, shadow_follows_theme(css))
 print('dark mode:', counts)
 
 
