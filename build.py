@@ -61,6 +61,7 @@ SCOPE = plan_data.get('scope', {})              # end-sem scope in words, per co
 PLAN_COURSES = plan_data.get('courses', [])     # courses on the day plan
 OFF = {p for v in plan_data.get('off', {}).values() for p in v}   # lessons not on the end-sem
 NOTES_OFF = plan_data.get('notes_off', {})      # note filename prefixes not on the end-sem
+NOTES_OFF_LABEL = plan_data.get('notes_off_label', {})   # heading of that fold, where "Not on the end-sem" is not true
 EXAMS = plan_data.get('exams', [])
 today = datetime.date.today().isoformat()
 
@@ -787,7 +788,8 @@ print('nav bars:', nav_count, 'pages | skipped (no body/head tag):', nav_skipped
 #    - a status beside each lesson (quiz score, opened, not on the end-sem), from the tracker;
 #    - its boxes ticked from finished quizzes (teachTrack.syncMap, before the map's own script runs);
 #    - "Notes and drills": revision sheets first, then one row per reading in week order, and the
-#      notes that are not on the end-sem folded away (plan.py END_SEM_OFF_NOTES).
+#      notes that are not on the end-sem folded away (plan.py END_SEM_OFF_NOTES; the fold's heading
+#      comes from END_SEM_OFF_NOTES_LABEL where "Not on the end-sem" is not true).
 # The source maps stay untouched; this runs on the mirrored copies at every publish.
 MAP_MARK = re.compile(r'<!--teach-map-->.*?<!--/teach-map-->', re.S)
 MAP_CSS = """
@@ -879,7 +881,7 @@ def notes_section(c):
     if weekly:
         out += '<h3>By week</h3>' + note_list(c, weekly, True)
     if off:
-        out += (f'<details class="tt-off"><summary>Not on the end-sem <span class="tt-n">{len(off)}</span></summary>'
+        out += (f'<details class="tt-off"><summary>{esc(NOTES_OFF_LABEL.get(c, "Not on the end-sem"))} <span class="tt-n">{len(off)}</span></summary>'
                 + note_list(c, off, True) + '</details>')
     return out + '</section>'
 
