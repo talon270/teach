@@ -273,7 +273,9 @@ mark { background: var(--accent-soft); color: var(--ink); padding: 0 .15em; box-
 <!--teach-theme--><style>
 html[data-theme="dark"]{color-scheme:dark;--bg:#000000;--surface:#121112;--surface-2:#1b191a;--ink:#fff0f1;--muted:#c9a7ad;
 --accent:#ff2d4f;--accent-ink:#000000;--accent-soft:#47101b;--term:#0a0a0a;--term-ink:#fff0f1;--teach-shadow:#c8102e;
---sh:5px 5px 0 var(--teach-shadow);--sh-sm:3px 3px 0 var(--teach-shadow)}
+--sh:5px 5px 0 var(--teach-shadow);--sh-sm:3px 3px 0 var(--teach-shadow);
+--line:#fff0f1;--shadow:#c8102e;--hl:#ff2d4f;--good:#fff0f1;--good-bg:#121112;--bad:#ff2d4f;--bad-bg:#47101b;
+--dialog:#121112;--scrim:rgba(0,0,0,.75);--paper:#121112;--soft:#1b191a}
 html[data-theme="dark"] :is(.chip.dark,th,.opt.right){color:var(--bg)}
 html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
 html[data-theme="dark"] ::selection{background:var(--accent);color:var(--accent-ink)}
@@ -286,7 +288,7 @@ html[data-theme="dark"] .teach-nav a{background:var(--surface);color:var(--ink);
 html[data-theme="dark"] .teach-nav a:hover{background:var(--accent-soft)}
 html[data-theme="dark"] #teach-theme-btn{background:var(--surface);color:var(--ink);border-color:var(--ink);box-shadow:2px 2px 0 var(--teach-shadow)}
 @media print{#teach-theme-btn{display:none}}
-</style><script>(function(){var d=document.documentElement,K='teach-theme',t=null;try{t=localStorage.getItem(K)}catch(e){}if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';d.setAttribute('data-tmode','tokens');if(t==='dark')d.setAttribute('data-theme','dark');document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('button');b.id='teach-theme-btn';b.type='button';function lab(){var dk=d.getAttribute('data-theme')==='dark';b.textContent=dk?'Light mode':'Dark mode';b.setAttribute('aria-pressed',dk)}b.onclick=function(){var dk=d.getAttribute('data-theme')==='dark';if(dk)d.removeAttribute('data-theme');else d.setAttribute('data-theme','dark');try{localStorage.setItem(K,dk?'light':'dark')}catch(e){}lab()};lab();document.body.appendChild(b)})})();</script><!--/teach-theme--><!--teach-nav--><style>
+</style><script>(function(){var d=document.documentElement,K='teach-theme',t=null;try{t=localStorage.getItem(K)}catch(e){}d.setAttribute('data-tmode','tokens');if(t!=='light')d.setAttribute('data-theme','dark');var pd;addEventListener('beforeprint',function(){pd=d.getAttribute('data-theme');d.removeAttribute('data-theme')});addEventListener('afterprint',function(){if(pd)d.setAttribute('data-theme',pd)});document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('button');b.id='teach-theme-btn';b.type='button';function lab(){var dk=d.getAttribute('data-theme')==='dark';b.textContent=dk?'Light mode':'Dark mode';b.setAttribute('aria-pressed',dk)}b.onclick=function(){var dk=d.getAttribute('data-theme')==='dark';if(dk)d.removeAttribute('data-theme');else d.setAttribute('data-theme','dark');try{localStorage.setItem(K,dk?'light':'dark')}catch(e){}lab()};lab();document.body.appendChild(b)})})();</script><!--/teach-theme--><!--teach-nav--><style>
 .teach-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:0;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;position:static;background:transparent;border:0}
 .teach-nav a{all:unset;display:inline-block;padding:7px 12px;min-height:16px;border-radius:999px;border:2px solid #111;background:#fff;color:#111;
 box-shadow:2px 2px 0 #111;cursor:pointer;text-decoration:none;font:inherit;white-space:nowrap}

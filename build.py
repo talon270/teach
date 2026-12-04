@@ -650,7 +650,9 @@ open('index.html', 'w', encoding='utf8').write(page)
 THEME_CSS = """
 html[data-theme="dark"]{color-scheme:dark;--bg:#000000;--surface:#121112;--surface-2:#1b191a;--ink:#fff0f1;--muted:#c9a7ad;
 --accent:#ff2d4f;--accent-ink:#000000;--accent-soft:#47101b;--term:#0a0a0a;--term-ink:#fff0f1;--teach-shadow:#c8102e;
---sh:5px 5px 0 var(--teach-shadow);--sh-sm:3px 3px 0 var(--teach-shadow)}
+--sh:5px 5px 0 var(--teach-shadow);--sh-sm:3px 3px 0 var(--teach-shadow);
+--line:#fff0f1;--shadow:#c8102e;--hl:#ff2d4f;--good:#fff0f1;--good-bg:#121112;--bad:#ff2d4f;--bad-bg:#47101b;
+--dialog:#121112;--scrim:rgba(0,0,0,.75);--paper:#121112;--soft:#1b191a}
 html[data-theme="dark"] :is(.chip.dark,th,.opt.right){color:var(--bg)}
 html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
 html[data-theme="dark"] ::selection{background:var(--accent);color:var(--accent-ink)}
@@ -673,8 +675,9 @@ STYLE = re.compile(r'(<style[^>]*>)(.*?)(</style>)', re.S)
 def theme_js(mode):
     return ("(function(){var d=document.documentElement,K='teach-theme',t=null;"
             "try{t=localStorage.getItem(K)}catch(e){}"
-            "if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';"
-            f"d.setAttribute('data-tmode','{mode}');if(t==='dark')d.setAttribute('data-theme','dark');"
+            f"d.setAttribute('data-tmode','{mode}');if(t!=='light')d.setAttribute('data-theme','dark');"
+            "var pd;addEventListener('beforeprint',function(){pd=d.getAttribute('data-theme');d.removeAttribute('data-theme')});"
+            "addEventListener('afterprint',function(){if(pd)d.setAttribute('data-theme',pd)});"
             "document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('button');b.id='teach-theme-btn';b.type='button';"
             "function lab(){var dk=d.getAttribute('data-theme')==='dark';b.textContent=dk?'Light mode':'Dark mode';b.setAttribute('aria-pressed',dk)}"
             "b.onclick=function(){var dk=d.getAttribute('data-theme')==='dark';if(dk)d.removeAttribute('data-theme');else d.setAttribute('data-theme','dark');"
@@ -683,21 +686,32 @@ MARK = re.compile(r'<!--teach-theme-->.*?<!--/teach-theme-->', re.S)
 ANY_MARK = re.compile(r'<!--teach-(\w+)-->.*?<!--/teach-\1-->', re.S)
 
 def classify(src):
-    """tokens = pages on the shared cream token set; skip = anything else (own theme, own dark look, other palette)."""
+    """tokens = pages that take the Akira tokens; owndark = light pages with their own [data-theme=dark] look; skip = the rest."""
     src = ANY_MARK.sub('', src)   # judge the page itself, not what this script added to it
+    # Light pages with their own dark look behind [data-theme="dark"] (FAC102 Slides, INT354 W05): turn it on by default
+    if re.search(r'data-theme="dark"\]', src) and not re.search(r':root\s*\{[^}]*color-scheme:\s*dark', src):
+        return 'owndark'
     if re.search(r'data-theme|prefers-color-scheme|color-scheme:\s*dark', src):
         return 'skip'
     if re.search(r'--bg:\s*#f8efd9', src, re.I) or 'assets/lesson.css' in src:
         return 'tokens'
+    # INT354 brutalist drill skin (white, black, red) and the INT301 study-guide palette: same token names
+    if re.search(r'--bg:\s*#ffffff;\s*--surface:\s*#ffffff', src, re.I) or re.search(r'--bg:\s*#D6D3CC', src, re.I):
+        return 'tokens'
     return 'skip'
 
-counts = {'tokens': 0, 'skip': 0}
+counts = {'tokens': 0, 'owndark': 0, 'skip': 0}
 for f in glob.glob('**/*.html', recursive=True):
     src = MARK.sub('', open(f, encoding='utf8').read())
     mode = classify(src)
     counts[mode] += 1
     if mode == 'skip':
         out = src
+    elif mode == 'owndark':
+        js = ("(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('teach-theme')}catch(e){}"
+              "if(t!=='light'&&!d.hasAttribute('data-theme'))d.setAttribute('data-theme','dark')})();")
+        block = f'<!--teach-theme--><script>{js}</script><!--/teach-theme-->'
+        out = src.replace('</head>', block + '</head>', 1) if '</head>' in src else block + src
     else:
         src = STYLE.sub(lambda m: m.group(1) + shadow_follows_theme(m.group(2)) + m.group(3), src)
         block = f'<!--teach-theme--><style>{THEME_CSS}</style><script>{theme_js(mode)}</script><!--/teach-theme-->'
