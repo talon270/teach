@@ -39,6 +39,13 @@ for c in courses:
         if n != s:
             write_keep(f, n)
 
+# the day plan sits at the root here, so its notes links lose the "../"
+if os.path.exists('plan.html'):
+    s = open('plan.html', encoding='utf8').read()
+    n = NOTES_RE.sub('notes/', s)
+    if n != s:
+        write_keep('plan.html', n)
+
 # 1b. each course map links the day plan as "../index.html", which is the plan in the source
 # tree but the landing page here (the plan is published as plan.html)
 for c in courses:
