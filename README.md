@@ -14,6 +14,8 @@ Lessons, reference pages, drills and notes for each course. Open `index.html` (l
 Every page except the landing page has a bar at the top and the bottom: Back (the previous page, or one level up when you opened the page directly), the course map, and All courses. A course map's top bar also jumps to its notes. `build.py` step 7 adds the bar at publish time.
 
 Test dates and the end-sem scope live in `study/_context/build/teach/plan.py` (`EXAMS`, `SCOPE`, `END_SEM_OFF`, `END_SEM_OFF_NOTES`).
-Layout: `<COURSE>/` for lessons, `notes/<COURSE>/` for study notes and drills.
+**One page per semester** (since 13 Dec 2026). Monsoon 2026 is the site root, so its links did not change. Each later semester is a folder named like `spring-2027/`: `publish.sh` mirrors `study/Notes/<semester>/<course>/` into `<folder>/notes/<course>/` (the semester list is `OTHER_SEMS` in `publish.sh`), and `build.py` step 5b writes `<folder>/index.html`, one card per course with its notes and drills. Every semester page and the landing page carry a semester switch. A semester's notes get a bar back to their semester page. Semester dates and course names shown on those pages are `SEM_DATES` and `COURSE_NAMES` in `build.py`.
+
+Layout: `<COURSE>/` for lessons, `notes/<COURSE>/` for study notes and drills, `<semester>/notes/<COURSE>/` for a later semester's notes.
 The pages are mirrored from the local study folder by `publish.sh`, which also runs `build.py`, pushes to GitHub and deploys to Vercel. `.vercelignore` keeps the build files off the site. Do not edit files here by hand.
 Course PDFs and readings are not published.

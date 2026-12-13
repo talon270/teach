@@ -28,7 +28,16 @@ def esc(s): return html.escape(s, quote=True)
 def href(p): return p if p.startswith('#') else urllib.parse.quote(p)
 def jsdata(x): return json.dumps(x, ensure_ascii=False).replace('</', '<\\/')
 
-courses = sorted(d for d in os.listdir('.') if os.path.isfile(os.path.join(d, 'index.html')))
+# Semesters. The current site (Monsoon 2026) is the root. Each other semester is a folder named like
+# "spring-2027" (publish.sh mirrors its notes into <folder>/notes/<course>/) with its own page,
+# <folder>/index.html, written in step 5b. Both kinds of page carry a semester switch.
+SEM_DIRS = sorted((d for d in os.listdir('.') if re.fullmatch(r'[a-z]+-\d{4}', d) and os.path.isdir(d)),
+                  key=lambda d: (d[-4:], d.split('-')[0] != 'spring'))
+def sem_label(d): return d.split('-')[0].title() + ' ' + d[-4:]
+SEM_DATES = {'spring-2027': 'Classes 11 Jan · mid-terms 1–8 Mar · end-terms 3–13 May 2027'}
+COURSE_NAMES = {'ECO1002': 'Principles of Macroeconomics'}   # semester pages show the name beside the code
+
+courses = sorted(d for d in os.listdir('.') if os.path.isfile(os.path.join(d, 'index.html')) and d not in SEM_DIRS)
 
 # 1. rewrite links to the notes folder (they point outside the repo in the source tree)
 for c in courses:
@@ -89,10 +98,10 @@ def natural(p):
 
 def dash(s): return re.sub(r'(?<=\d)-(?=\d)', '–', s)
 
-def note_rows(c):
+def note_rows(c, base='notes'):
     """Rows for the course map: [{tag, label, pages: [(kind, path)], revision, off}], in filename order."""
     rows, by_key = [], {}
-    for f in sorted(glob.glob(f'notes/{c}/*.html'), key=natural):
+    for f in sorted(glob.glob(f'{base}/{c}/*.html'), key=natural):
         stem = os.path.basename(f)[:-5]
         rest = re.sub(rf'^{re.escape(c)}\s+', '', stem)
         m = TAG_RE.match(rest)
@@ -153,6 +162,25 @@ for c in courses:
             print('  NOT ON ITS COURSE MAP (add it to the map):', f)
     else:
         print(f'  {c}: no tick store found on the course map; lessons count as done from their quiz only')
+
+SEM_COURSES = {}   # semester folder -> {course: rows}
+for d in SEM_DIRS:
+    SEM_COURSES[d] = {c: note_rows(c, f'{d}/notes') for c in sorted(os.listdir(f'{d}/notes')) if os.path.isdir(f'{d}/notes/{c}')} if os.path.isdir(f'{d}/notes') else {}
+    for c, rows in SEM_COURSES[d].items():
+        for r in rows:
+            for kind, f in r['pages']:
+                TITLES[f] = f'{c} ' + (r['tag'] + ' ' if r['tag'] else '') + r['label'] + (f' · {kind}' if len(r['pages']) > 1 else '')
+
+def sem_switch(cur):
+    """Links to every semester's page; cur is '' (the root) or a semester folder."""
+    up = '../' if cur else ''
+    out = []
+    for d, label in [('', SEM)] + [(x, sem_label(x)) for x in SEM_DIRS]:
+        if d == cur:
+            out.append(f'<b aria-current="page">{esc(label)}</b>')
+        else:
+            out.append(f'<a href="{href(up + (d + "/" if d else "") + "index.html")}">{esc(label)}</a>')
+    return '<p class="sems">Semester: ' + ' · '.join(out) + '</p>'
 
 # 4. Fonts: reuse the @font-face rules (data: URIs) from the day plan so the page works offline
 fonts = ''
@@ -280,6 +308,8 @@ a:hover, a:focus-visible { background:var(--accent-soft); outline:none; }
 .head { display:flex; flex-wrap:wrap; gap:.8rem 1.4rem; align-items:flex-end; justify-content:space-between; margin:0 0 1.4rem; }
 .lede { margin:0; color:var(--muted); font-size:1.05rem; font-variant-numeric:tabular-nums; }
 .lede b { color:var(--ink); }
+.sems { margin:0 0 .5rem; font-weight:600; }
+.sems b { color:var(--accent); }
 .btn { display:inline-flex; align-items:center; min-height:44px; padding:.45rem 1.1rem; border:var(--bw) solid var(--ink); border-radius:var(--r);
   background:var(--accent); color:var(--surface); font-weight:700; text-decoration:none; box-shadow:3px 3px 0 var(--ink); }
 .btn:hover, .btn:focus-visible { background:#c92f1f; }
@@ -381,7 +411,7 @@ footer { color:var(--muted); font-size:.85rem; }
 <body>
 <main>
 <header class="head">
-  <div><h1>Teach · __SEM__</h1><p class="lede" id="next">__NEXT__</p></div>
+  <div><h1>Teach · __SEM__</h1>__SEMS__<p class="lede" id="next">__NEXT__</p></div>
   <a class="btn" href="plan.html">Day plan</a>
 </header>
 
@@ -644,10 +674,121 @@ footer { color:var(--muted); font-size:.85rem; }
 </body>
 </html>
 '''
-page = (PAGE.replace('__FONTS__', fonts).replace('__SEM__', SEM).replace('__NEXT__', next_line)
+page = (PAGE.replace('__FONTS__', fonts).replace('__SEM__', SEM).replace('__SEMS__', sem_switch('') if SEM_DIRS else '').replace('__NEXT__', next_line)
         .replace('__COURSES__', ''.join(course_li(c) for c in order)).replace('__TODAY__', today)
         .replace('__TRACK__', track_js(None)).replace('__SITE__', jsdata(SITE)).replace('__PLAN__', plan_json))
 open('index.html', 'w', encoding='utf8').write(page)
+
+# Notes-list pieces, shared by the semester pages (5b) and the course maps (step 8).
+MAP_MARK = re.compile(r'<!--teach-map-->.*?<!--/teach-map-->', re.S)
+MAP_CSS = """
+.tt-scope{margin:18px 0;padding:12px 16px;border-left:5px solid var(--accent);background:var(--accent-soft);font-size:15px;line-height:1.55}
+.tt-scope strong{display:block;font:800 12px/1.6 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.tt-st{font:600 12px/1.4 var(--body);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.what .tt-st{margin-left:8px}
+.tt-st.done{color:var(--ink)}
+.tt-st.done::before,.tt-st.opened::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.tt-st.done::before{background:var(--ink)}
+.tt-st.opened::before{background:var(--accent)}
+li.tt-offrow .what>a{color:var(--muted)}
+.tt-notes>h3{margin:26px 0 6px}
+.tt-intro{color:var(--muted);margin:0 0 4px}
+.tt-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(3.2rem,auto) minmax(0,1fr) auto;column-gap:12px}
+.tt-list li{grid-column:1/-1;display:grid;grid-template-columns:66px minmax(0,1fr) auto;grid-template-columns:subgrid;row-gap:2px;align-items:baseline;padding:6px 0}
+.tt-wk{white-space:nowrap}
+.tt-list li.tt-gap{margin-top:12px}
+.tt-wk{font:700 12px/1.5 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tt-main{overflow-wrap:anywhere}
+.tt-main>a{font-weight:600}
+.tt-kind{font:600 12px/1.5 var(--mono);color:var(--muted);margin-left:8px;white-space:nowrap}
+.tt-off{margin-top:24px;border-top:2px solid var(--ink);padding-top:4px}
+.tt-off>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+.tt-off .tt-n{font:600 13px var(--mono);color:var(--muted)}
+@media (max-width:520px){.tt-list{grid-template-columns:minmax(2.6rem,auto) minmax(0,1fr)}.tt-list li{grid-template-columns:54px minmax(0,1fr);grid-template-columns:subgrid}.tt-list li>.tt-st{grid-column:2}}
+"""
+MAP_JS = r"""(function(){"use strict";
+var T=window.teachTrack,D=__DATA__;if(!T)return;
+function day(d){return new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+function dur(s){var m=Math.round(s/60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
+function lesson(pg,off){var q=(pg&&pg.quiz)||[];
+  if(q.length){var b=q.reduce(function(x,a){return a.r/a.n>x.r/x.n?a:x},q[0]);
+    return["done","Quiz "+b.r+"/"+b.n+(q.length>1?" · "+q.length+"x":"")+" · "+day(q[q.length-1].d)]}
+  if(pg&&pg.visits)return["opened","Opened · "+dur(pg.secs||0)];
+  return off?["","Not on the end-sem"]:["",""]}
+function render(){
+  var pages=T.read().pages||{},st=T.syncMap(D.map);
+  [].forEach.call(document.querySelectorAll('main li a[href^="lessons/"]'),function(a){
+    var li=a.closest("li");if(!li||li.closest(".tt-notes"))return;
+    var p=D.c+"/"+decodeURIComponent(a.getAttribute("href").split("#")[0]),off=D.off.indexOf(p)>=0,r=lesson(pages[p],off);
+    var s=li.querySelector(".tt-st");if(!s){s=document.createElement("span");a.insertAdjacentElement("afterend",s)}
+    s.className="tt-st "+r[0];s.textContent=r[1];li.classList.toggle("tt-offrow",off);
+    var b=li.querySelector('input[type="checkbox"][data-k]');
+    if(b&&st[b.dataset.k]===true&&!b.checked){b.checked=true;b.dispatchEvent(new Event("change"))}});
+  [].forEach.call(document.querySelectorAll(".tt-notes li[data-p]"),function(li){
+    var v=0,secs=0;li.getAttribute("data-p").split("|").forEach(function(p){var g=pages[p];if(g){v+=g.visits||0;secs+=g.secs||0}});
+    var s=li.querySelector(".tt-st");s.className="tt-st"+(v?" opened":"");s.textContent=v?"Opened · "+dur(secs):""})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
+addEventListener("storage",function(e){if(!e.key||e.key===T.key)render()});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")render()});
+})();"""
+
+def note_li(c, r, gap, up='../'):
+    kind, first = r['pages'][0]
+    main = f'<a href="{href(up + first)}">{esc(r["label"])}</a>'
+    if len(r['pages']) > 1:
+        alt = ' · '.join(f'<a href="{href(up + f)}">{esc(k)}</a>' for k, f in r['pages'][1:])
+        main += f'<span class="tt-kind">{esc(kind)} · {alt}</span>'
+    else:
+        main += f'<span class="tt-kind">{esc(kind)}</span>'
+    cls = ' class="tt-gap"' if gap else ''
+    return (f'<li{cls} data-p="{esc("|".join(f for _, f in r["pages"]))}">'
+            f'<span class="tt-wk">{esc(r["tag"])}</span><span class="tt-main">{main}</span><span class="tt-st"></span></li>')
+
+def note_list(c, rows, weekly, rel=None):
+    # a gap between weeks groups a week's rows; it is left out when no week has two rows (DOM207's decks)
+    tags = [r['tag'] for r in rows]
+    weekly = weekly and len(set(tags)) < len(tags)
+    out, prev = [], None
+    for r in rows:
+        if rel:   # a semester page: paths are from the site root, links from the semester folder
+            r = dict(r, pages=[(k, os.path.relpath(f, rel)) for k, f in r['pages']])
+        out.append(note_li(c, r, weekly and prev is not None and r['tag'] != prev, '' if rel else '../'))
+        prev = r['tag']
+    return '<ul class="tt-list">' + ''.join(out) + '</ul>'
+
+# 5b. One page per other semester: its dates, then one card per course with its notes and drills
+# (revision sheets first, then by week, as on a course map). The look is the landing page's, so step 6
+# gives it the same dark theme. It has no tracker and no bar, like the landing page.
+SEM_CSS = PAGE[PAGE.index('<style>') + 7:PAGE.index('</style>')].replace('__FONTS__', fonts) + MAP_CSS + '''
+:root { --mono:"JetBrains Mono",ui-monospace,monospace; }
+.courses { display:grid; gap:1.4rem; }
+.courses h2 { display:flex; flex-wrap:wrap; gap:.2rem .7rem; align-items:baseline; margin-bottom:.4rem; }
+.courses h2 .cname { font:600 1rem var(--body); color:var(--muted); }
+.courses h3 { margin:1rem 0 .2rem; }
+'''
+SEM_PAGES = []
+for d in SEM_DIRS:
+    cards = []
+    for c, rows in SEM_COURSES[d].items():
+        if not rows:
+            continue
+        rev, weekly = [r for r in rows if r['revision']], [r for r in rows if not r['revision']]
+        n = sum(len(r['pages']) for r in rows)
+        body = (('<h3>Revision and complete-course</h3>' + note_list(c, rev, False, d) if rev else '')
+                + ('<h3>By week</h3>' + note_list(c, weekly, True, d) if weekly else ''))
+        name = f'<span class="cname">{esc(COURSE_NAMES[c])}</span>' if c in COURSE_NAMES else ''
+        cards.append(f'<section class="card"><h2>{esc(c)}{name}</h2><p class="tt-intro">{n} study page{"s" if n != 1 else ""}. '
+                     f'A drill teaches in short rounds, each with a quiz, and keeps its progress in this browser.</p>{body}</section>')
+    label = sem_label(d)
+    lede = f'<p class="lede">{esc(SEM_DATES[d])}</p>' if d in SEM_DATES else ''
+    html_out = (f'<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+                f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Teach · {esc(label)}</title>\n'
+                f'<style>{SEM_CSS}</style>\n</head>\n<body>\n<main>\n<header class="head"><div><h1>Teach · {esc(label)}</h1>'
+                f'{sem_switch(d)}{lede}</div></header>\n<div class="courses">'
+                + (''.join(cards) or '<p class="card">No notes yet for this semester.</p>') + '</div>\n</main>\n</body>\n</html>\n')
+    open(f'{d}/index.html', 'w', encoding='utf8').write(html_out)
+    SEM_PAGES.append(f'{d}/index.html')
+    print(f'semester page: {d}/index.html ({len(cards)} courses)')
 
 
 # 6. dark theme: injected into every published page that is light (the source files stay untouched).
@@ -759,6 +900,9 @@ def nav_links(f, where):
         if where == 'top' and COURSE.get(parts[0], {}).get('rows'):
             out.append(('Notes and drills', '#teach-notes', False))
         return out
+    if parts[0] in SEM_DIRS:
+        sem = up + f'{parts[0]}/index.html'
+        return [('&larr; Back', sem, True), (esc(sem_label(parts[0])), sem, False), (esc(SEM), home, False)]
     c = parts[1] if parts[0] == 'notes' else parts[0]
     cmap = up + f'{c}/index.html'
     return [('&larr; Back', cmap, True), (f'{esc(c)} course map', cmap, False), ('All courses', home, False)]
@@ -771,7 +915,7 @@ FIRST_BODY = re.compile(r'<style\b.*?</style>|<script\b.*?</script>|<!--.*?-->|<
                         r'<(?!(?:meta|title|link|base|style|script|noscript)\b)([a-z][a-z0-9]*)\b', re.S | re.I)
 nav_count, nav_skipped = 0, []
 for f in glob.glob('**/*.html', recursive=True):
-    if f == 'index.html':
+    if f == 'index.html' or f in SEM_PAGES:
         continue
     cur = open(f, encoding='utf8').read()
     src = NAV.sub('', cur)
@@ -812,80 +956,6 @@ print('nav bars:', nav_count, 'pages | skipped (no body/head tag):', nav_skipped
 #      notes that are not on the end-sem folded away (plan.py END_SEM_OFF_NOTES; the fold's heading
 #      comes from END_SEM_OFF_NOTES_LABEL where "Not on the end-sem" is not true).
 # The source maps stay untouched; this runs on the mirrored copies at every publish.
-MAP_MARK = re.compile(r'<!--teach-map-->.*?<!--/teach-map-->', re.S)
-MAP_CSS = """
-.tt-scope{margin:18px 0;padding:12px 16px;border-left:5px solid var(--accent);background:var(--accent-soft);font-size:15px;line-height:1.55}
-.tt-scope strong{display:block;font:800 12px/1.6 var(--mono);text-transform:uppercase;letter-spacing:.08em}
-.tt-st{font:600 12px/1.4 var(--body);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.what .tt-st{margin-left:8px}
-.tt-st.done{color:var(--ink)}
-.tt-st.done::before,.tt-st.opened::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-.tt-st.done::before{background:var(--ink)}
-.tt-st.opened::before{background:var(--accent)}
-li.tt-offrow .what>a{color:var(--muted)}
-.tt-notes>h3{margin:26px 0 6px}
-.tt-intro{color:var(--muted);margin:0 0 4px}
-.tt-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(3.2rem,auto) minmax(0,1fr) auto;column-gap:12px}
-.tt-list li{grid-column:1/-1;display:grid;grid-template-columns:66px minmax(0,1fr) auto;grid-template-columns:subgrid;row-gap:2px;align-items:baseline;padding:6px 0}
-.tt-wk{white-space:nowrap}
-.tt-list li.tt-gap{margin-top:12px}
-.tt-wk{font:700 12px/1.5 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
-.tt-main{overflow-wrap:anywhere}
-.tt-main>a{font-weight:600}
-.tt-kind{font:600 12px/1.5 var(--mono);color:var(--muted);margin-left:8px;white-space:nowrap}
-.tt-off{margin-top:24px;border-top:2px solid var(--ink);padding-top:4px}
-.tt-off>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
-.tt-off .tt-n{font:600 13px var(--mono);color:var(--muted)}
-@media (max-width:520px){.tt-list{grid-template-columns:minmax(2.6rem,auto) minmax(0,1fr)}.tt-list li{grid-template-columns:54px minmax(0,1fr);grid-template-columns:subgrid}.tt-list li>.tt-st{grid-column:2}}
-"""
-MAP_JS = r"""(function(){"use strict";
-var T=window.teachTrack,D=__DATA__;if(!T)return;
-function day(d){return new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
-function dur(s){var m=Math.round(s/60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
-function lesson(pg,off){var q=(pg&&pg.quiz)||[];
-  if(q.length){var b=q.reduce(function(x,a){return a.r/a.n>x.r/x.n?a:x},q[0]);
-    return["done","Quiz "+b.r+"/"+b.n+(q.length>1?" · "+q.length+"x":"")+" · "+day(q[q.length-1].d)]}
-  if(pg&&pg.visits)return["opened","Opened · "+dur(pg.secs||0)];
-  return off?["","Not on the end-sem"]:["",""]}
-function render(){
-  var pages=T.read().pages||{},st=T.syncMap(D.map);
-  [].forEach.call(document.querySelectorAll('main li a[href^="lessons/"]'),function(a){
-    var li=a.closest("li");if(!li||li.closest(".tt-notes"))return;
-    var p=D.c+"/"+decodeURIComponent(a.getAttribute("href").split("#")[0]),off=D.off.indexOf(p)>=0,r=lesson(pages[p],off);
-    var s=li.querySelector(".tt-st");if(!s){s=document.createElement("span");a.insertAdjacentElement("afterend",s)}
-    s.className="tt-st "+r[0];s.textContent=r[1];li.classList.toggle("tt-offrow",off);
-    var b=li.querySelector('input[type="checkbox"][data-k]');
-    if(b&&st[b.dataset.k]===true&&!b.checked){b.checked=true;b.dispatchEvent(new Event("change"))}});
-  [].forEach.call(document.querySelectorAll(".tt-notes li[data-p]"),function(li){
-    var v=0,secs=0;li.getAttribute("data-p").split("|").forEach(function(p){var g=pages[p];if(g){v+=g.visits||0;secs+=g.secs||0}});
-    var s=li.querySelector(".tt-st");s.className="tt-st"+(v?" opened":"");s.textContent=v?"Opened · "+dur(secs):""})}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render);else render();
-addEventListener("storage",function(e){if(!e.key||e.key===T.key)render()});
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")render()});
-})();"""
-
-def note_li(c, r, gap):
-    kind, first = r['pages'][0]
-    main = f'<a href="{href("../" + first)}">{esc(r["label"])}</a>'
-    if len(r['pages']) > 1:
-        alt = ' · '.join(f'<a href="{href("../" + f)}">{esc(k)}</a>' for k, f in r['pages'][1:])
-        main += f'<span class="tt-kind">{esc(kind)} · {alt}</span>'
-    else:
-        main += f'<span class="tt-kind">{esc(kind)}</span>'
-    cls = ' class="tt-gap"' if gap else ''
-    return (f'<li{cls} data-p="{esc("|".join(f for _, f in r["pages"]))}">'
-            f'<span class="tt-wk">{esc(r["tag"])}</span><span class="tt-main">{main}</span><span class="tt-st"></span></li>')
-
-def note_list(c, rows, weekly):
-    # a gap between weeks groups a week's rows; it is left out when no week has two rows (DOM207's decks)
-    tags = [r['tag'] for r in rows]
-    weekly = weekly and len(set(tags)) < len(tags)
-    out, prev = [], None
-    for r in rows:
-        out.append(note_li(c, r, weekly and prev is not None and r['tag'] != prev))
-        prev = r['tag']
-    return '<ul class="tt-list">' + ''.join(out) + '</ul>'
-
 def notes_section(c):
     rows = COURSE[c]['rows']
     if not rows:

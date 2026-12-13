@@ -20,10 +20,18 @@ for d in "$TEACH"/*/; do
   rsync -a --delete "${FILT[@]}" "$d" "$c/"
   if [ -d "$NOTES/$c" ]; then rsync -a --delete "${NFILT[@]}" "$NOTES/$c/" "notes/$c/"; else rm -rf "notes/$c"; fi
 done
-# remove course folders that no longer exist in the source
+# remove course folders that no longer exist in the source (semester folders such as spring-2027 are not courses)
 for d in */; do
-  c="${d%/}"; [ "$c" = notes ] && continue; [ -f "$d/index.html" ] || continue
+  c="${d%/}"; [ "$c" = notes ] && continue; [[ "$c" =~ ^[a-z]+-[0-9]{4}$ ]] && continue; [ -f "$d/index.html" ] || continue
   [ -d "$TEACH/$c" ] || rm -rf "$c" "notes/$c"
+done
+# other semesters: their notes only, at <folder>/notes/<course>/; build.py writes <folder>/index.html
+OTHER_SEMS=("Spring 2027 - 1:spring-2027")
+for p in "${OTHER_SEMS[@]}"; do
+  src="$S/Notes/${p%%:*}"; dst="${p##*:}"
+  [ -d "$src" ] || continue
+  mkdir -p "$dst/notes"
+  rsync -a --delete "${NFILT[@]}" "$src/" "$dst/notes/"
 done
 cp -p "$TEACH/index.html" plan.html
 python3 -I build.py
