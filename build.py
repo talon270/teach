@@ -35,7 +35,7 @@ SEM_DIRS = sorted((d for d in os.listdir('.') if re.fullmatch(r'[a-z]+-\d{4}', d
                   key=lambda d: (d[-4:], d.split('-')[0] != 'spring'))
 def sem_label(d): return d.split('-')[0].title() + ' ' + d[-4:]
 SEM_DATES = {'spring-2027': 'Classes 11 Jan · mid-terms 1–8 Mar · end-terms 3–13 May 2027'}
-COURSE_NAMES = {'ECO1002': 'Principles of Macroeconomics'}   # semester pages show the name beside the code
+COURSE_NAMES = {'ECO1001': 'Principles of Microeconomics', 'ECO1002': 'Principles of Macroeconomics'}   # semester pages show the name beside the code
 
 courses = sorted(d for d in os.listdir('.') if os.path.isfile(os.path.join(d, 'index.html')) and d not in SEM_DIRS)
 
